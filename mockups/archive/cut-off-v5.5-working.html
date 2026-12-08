@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cut-off toy</title>
+<meta name="claude:search" content="A small playable naval real-time strategy prototype in a dark ink-and-iron style. Command a Cold War navy against a moon-cult fleet on an archipelago: capture buoy nodes, order squads around islands and shallows, and cut off the enemy's reinforcement boats and retreat routes. Fog of war, suppression and a basic AI opponent.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion: a playable test, tense and tactical
+   IDEA   a war-room plotting table inked like a woodcut, where reinforcements are boats you can sink
+   PICTURE the live map, with HUD panels built into its frame
+   COLOUR iron black ground, storm teal sea, bone highlights; Coalition steel-blue, Tidecallers brass, fire orange for danger
+   TYPE   Special Elite for names and numbers, Courier Prime for text
+   LAYOUT canvas first at full width, then the notebook: what to try, controls, dials */
+:root{color-scheme:dark;--bg:#0b0c0c;--panel:#121414;--ink:#e0d6bd;--soft:#9c937d;--rule:#2a2622;--brass:#8a6a3a;--fire:#ee6a2a;--coal:#b8c8d2;--tide:#d8a84a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Courier Prime","Courier New",monospace;overflow-x:clip}
+.sheet{max-width:1320px;margin:0 auto;padding:20px max(16px,3vw) 48px}
+h1{font:400 clamp(28px,4vw,42px)/1.05 "Special Elite",monospace;margin:0 0 6px}
+.brief{color:var(--soft);margin:0 0 14px;max-width:80ch}
+.frame{position:relative;aspect-ratio:16/10;background:#000;border:1px solid var(--rule);user-select:none;-webkit-user-select:none}
+.frame canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
+.hud{position:absolute;background:rgba(9,10,10,.86);border:1px solid #2f2a24;box-shadow:inset 0 0 0 1px rgba(138,106,58,.35);font-size:clamp(10px,1.05vw,14px)}
+.top{left:1%;right:1%;top:1.4%;display:flex;align-items:center;gap:clamp(8px,1.6vw,24px);padding:3px 12px}
+.top span,.top b{white-space:nowrap}
+.top b{font:400 clamp(13px,1.5vw,20px) "Special Elite",monospace}
+.top .sp{flex:1}
+.tk{display:flex;align-items:center;gap:6px}
+.tk i{display:block;width:clamp(50px,9vw,120px);height:7px;background:#2a2622;position:relative}
+.tk i s{position:absolute;inset:0 auto 0 0;text-decoration:none}
+.coal{color:var(--coal)}.tide{color:var(--tide)}
+.log{right:1%;top:8.5%;padding:3px 10px;max-width:40%;text-align:right;color:var(--soft);pointer-events:none;background:rgba(9,10,10,.6)}
+.log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.log[hidden]{display:none}
+#bRng,#bLog{font:inherit;color:var(--ink);background:#171a1a;border:1px solid #3a332b;padding:0 8px;min-height:24px;cursor:pointer}#bRng[aria-pressed=true],#bLog[aria-pressed=true]{border-color:var(--brass)}
+.log .bad{color:#f19a6a}.log .good{color:#cfe2c0}
+.fleet{left:1%;top:8.5%;max-height:88%;width:clamp(180px,21%,270px);overflow-y:auto;padding:6px 8px;display:flex;flex-direction:column;gap:4px}
+.fleet[hidden],.fleetTab[hidden]{display:none}
+.fleet .fh{display:flex;align-items:center;gap:6px;margin-bottom:2px}.fleet .fh b{font:400 1.25em "Special Elite",monospace;flex:1}
+.fleet h3{font:400 1em "Special Elite",monospace;color:var(--soft);margin:6px 0 0}
+.fr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 6px;padding:4px 6px;border:1px solid #2a2622;cursor:pointer}
+.fr:hover{border-color:var(--brass)}.fr.on{border-color:var(--coal)}
+.fr .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fr .pips{letter-spacing:1px;color:var(--soft)}
+.fr .hb{grid-column:1/-1;display:block;height:5px;background:#2a2622;position:relative}.fr .hb s{position:absolute;inset:0 auto 0 0}
+.fr .st{grid-column:1/-1;color:#f19a6a;font-size:.9em}.fr .st.ok{color:var(--soft)}
+.fleet button,.fleetTab{font:inherit;color:var(--ink);background:#171a1a;border:1px solid #3a332b;padding:2px 8px;min-height:28px;cursor:pointer}
+.fleetTab{left:1%;top:8.5%}
+.dock{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}
+.panel{background:var(--panel);border:1px solid #2f2a24;box-shadow:inset 0 0 0 1px rgba(138,106,58,.35);padding:8px 10px;font-size:14px;min-height:86px}
+.sel .nm{font:400 20px/1.1 "Special Elite",monospace}
+.sel .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chip{border:1px solid #3a332b;padding:0 6px;color:var(--soft)}
+.chip.bad{border-color:#7a3a22;color:#f19a6a}
+.build{display:flex;gap:6px;align-items:stretch;flex-wrap:wrap}
+.dock button{font:inherit;font-size:14px;color:var(--ink);background:#171a1a;border:1px solid #3a332b;padding:6px 10px;min-height:44px;cursor:pointer;line-height:1.2}
+.dock button:disabled{opacity:.4;cursor:default}
+.dock button:hover:not(:disabled){border-color:var(--brass)}
+.dock button small{display:block;color:var(--soft)}
+@media(max-width:900px){.dock{grid-template-columns:minmax(0,1fr)}}
+.cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;margin-top:22px}
+h2{font:400 22px/1.1 "Special Elite",monospace;margin:0 0 10px}
+ul{margin:0;padding-left:1.1em;color:var(--soft)}
+li{margin-bottom:6px}
+li b,dt{color:var(--ink);font-weight:700}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 18px;color:var(--soft)}
+dd{margin:0}
+.tune{display:grid;grid-template-columns:10em minmax(0,1fr) 3.5em;gap:8px 12px;align-items:center}
+.tune output{text-align:right;color:var(--soft)}
+input[type=range]{accent-color:#c89a3a;width:100%;height:32px}
+.btns{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.btns button{font:inherit;color:var(--ink);background:#171a1a;border:1px solid #3a332b;padding:10px 16px;min-height:44px;cursor:pointer}
+.btns button:hover{border-color:var(--brass)}
+button:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid #c89a3a;outline-offset:2px}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}.log{display:none}}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <h1>Cut-off toy</h1>
+  <p class="brief">v5 question: <b>do posts, victory beacons and a bigger map stop the early snowball?</b> Taking a node only pays a trickle until a squad builds a post on it, and each extra post pays a bit less. Only the three beacons drain tickets. Reinforcements still sail out from your harbour, so a long push has a long, cuttable lifeline. You are the Coalition against a basic Tidecaller AI.</p>
+  <div class="frame" id="frame">
+    <canvas id="c" width="1600" height="1000" tabindex="0" aria-label="Game map"></canvas>
+    <div class="hud top"><span>Requisition</span><b id="req">0</b><span id="inc">+0/s</span><span id="bcn"></span><span class="sp"></span>
+      <span class="tk coal">Coalition <i><s id="tkC" style="background:var(--coal)"></s></i><b id="tkCn">400</b></span>
+      <span class="tk tide">Tidecallers <i><s id="tkT" style="background:var(--tide)"></s></i><b id="tkTn">400</b></span>
+      <b id="clk">00:00</b><button id="bRng" type="button" aria-pressed="false" title="Show or hide range rings on selected squads (G)">Ranges</button><button id="bLog" type="button" aria-pressed="false" title="Show or hide the event log (L)">Log</button></div>
+    <div class="hud log" id="log"></div>
+    <div class="hud fleet" id="fleet" aria-label="Your fleet"></div><button class="hud fleetTab" id="fleetTab" type="button" hidden>Fleet ›</button>
+  </div>
+  <div class="dock"><div class="panel sel" id="sel"></div><div class="panel build" id="build"></div></div>
+  <div class="cols">
+    <section>
+      <h2>What to try</h2>
+      <ul>
+        <li><b>Park a destroyer in the central strait.</b> Watch the AI's reinforcement boats try to get through it. Every sunk boat shows in the log.</li>
+        <li><b>Select a squad</b> to see its lifeline: the dashed route reinforcements would take from your harbour. It turns orange where enemies sit on it.</li>
+        <li><b>Raid with hydrofoils</b> behind the enemy's line, then try to get them home. The retreat route is the same lifeline.</li>
+        <li><b>Hold a line with attack-move (A).</b> Ships under fire get suppressed and then pinned, so nobody sails through a gunline at full speed. Retreating ignores pinning.</li>
+        <li><b>Leave squads idle and they fight.</b> Press G (or Ranges) to show a selected squad's firing range (orange ring) and sight (dashed ring). Idle squads close in on enemies they can see but can't reach, or on whoever is shooting them, up to about 600 px from where you left them.</li>
+        <li><b>Mind the shallows.</b> The pale water lets small craft and every Tidecaller ship through, but not your destroyer or monitor.</li>
+        <li><b>Build posts</b> from the build bar (5 or B): click it, then click a node you hold, or drag it onto the node. It costs 120 and builds by itself, but pauses while enemies are near. A finished post pays in full, has a small gun, and must be destroyed before the enemy can take the node.</li>
+        <li>Holding more <b>beacons</b> (the starred points) than the enemy drains their tickets. First to zero loses.</li>
+      </ul>
+      <h2 style="margin-top:18px">Controls</h2>
+      <dl>
+        <dt>Select</dt><dd>Click a squad, drag a box, Shift to add</dd>
+        <dt>Move</dt><dd>Right-click or two-finger click. Or press M, then click. Fires on the way but doesn't stop</dd>
+        <dt>Attack-move</dt><dd>A, then click (or Alt + right-click). Stops to fight anything in range, then carries on</dd>
+        <dt>Reinforce</dt><dd>F (sends boats or a repair tug from the harbour)</dd>
+        <dt>Retreat</dt><dd>R (runs home, heals in the harbour)</dd>
+        <dt>Build</dt><dd>1 to 4, or the buttons. Post: 5 or B, then click a node you hold (Shift to place several, Esc or right-click to cancel), or drag the Post button onto a node</dd>
+        <dt>Range rings</dt><dd>G or the Ranges button</dd>
+        <dt>Event log</dt><dd>Messages clear after a few seconds. L or the Log button shows the full history</dd>
+        <dt>Fleet list</dt><dd>Tab hides or shows it. Click a squad to select it, double-click to jump to it</dd>
+        <dt>Camera</dt><dd>Two-finger scroll to pan, pinch to zoom, arrow keys, or click the minimap. Right-click the minimap to send ships there</dd>
+        <dt>Pause</dt><dd>Space (no orders while paused)</dd>
+        <dt>Watch</dt><dd>"Watch AI vs AI" under the dials: both sides play themselves with fog off. Game speed speeds it up</dd>
+        <dt>New game</dt><dd>N</dd>
+      </dl>
+    </section>
+    <section>
+      <h2>Dials</h2>
+      <div class="tune" id="tune"></div>
+      <div class="btns"><button id="bWatch" type="button">Watch AI vs AI</button><button id="bSide" type="button">Play as Tidecallers</button><button id="bCopy" type="button">Copy settings</button><button id="bReset" type="button">Default dials</button></div>
+    </section>
+  </div>
+</div>
+<script>
+(function () {
+'use strict';
+const W = 2800, H = 1750, CW = 1600, CH = 1000, DT = 1 / 60; // world size, then the view canvas
+const C = {ink:'#07090a', bone:'#e0d6bd', bone2:'#b9ae93', hull:'#8f8c82', hullD:'#5b5850', deck:'#4a4945', steel:'#a7a499',
+  tide:'#223b39', tideL:'#2f504c', tideD:'#17292a', brass:'#b98a3a', brassD:'#6b5330', sail:'#e4dac0', glow:'#7ef0c0', fire:'#ee6a2a',
+  rock:'#8a8170', rockL:'#c9bea4', coalUI:'#b8c8d2', tideUI:'#d8a84a'};
+const SIDECOL = {coal: C.coalUI, tide: C.tideUI};
+const DEF = {speed: 1, income: 1, aggro: 1, fog: 1, rspeed: 60, lethal: .35, uspeed: .6, supp: 1};
+const DIALS = [['speed', 'Game speed', .25, 3, .05], ['income', 'Income', .25, 3, .05], ['aggro', 'AI aggression', 0, 2, .05], ['fog', 'Fog of war', 0, 1, 1], ['rspeed', 'Reinforcement speed', 40, 200, 5], ['lethal', 'Lethality', .1, 1.5, .05], ['uspeed', 'Unit speed', .3, 1.5, .05], ['supp', 'Suppression', 0, 3, .1]];
+const P = Object.assign({}, DEF);
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+
+// ---------------------------------------------------------------- utils
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+let RNG = mulberry(7);
+function rnd(a, b) { return a + RNG() * (b - a); }
+function gauss() { let u = 0; while (u === 0) u = RNG(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.2832 * RNG()); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+function dist(ax, ay, bx, by) { return Math.hypot(ax - bx, ay - by); }
+function angDiff(a, b) { let d = b - a; while (d > Math.PI) d -= 6.2832; while (d < -Math.PI) d += 6.2832; return d; }
+function poly(c, p) { c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.closePath(); }
+function fillStroke(c, fill, lw) { c.fillStyle = fill; c.fill(); if (lw) { c.lineWidth = lw; c.strokeStyle = C.ink; c.stroke(); } }
+function circ(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, 6.2832); }
+function mkCanvas(w, h) { const k = document.createElement('canvas'); k.width = w; k.height = h; return k; }
+function inPoly(x, y, p) { let ins = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const xi = p[i], yi = p[i + 1], xj = p[j], yj = p[j + 1];
+  if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi + 1e-9) + xi) ins = !ins; } return ins; }
+function blob(cx, cy, r, seed, rough, sx, sy, n) {
+  const g = mulberry(seed), ph = [], am = []; for (let i = 0; i < 5; i++) { ph.push(g() * 6.28); am.push(.3 + g() * .7); }
+  const out = []; n = n || 56;
+  for (let i = 0; i < n; i++) { const a = i / n * 6.2832; let k = 0; for (let j = 0; j < 5; j++) k += am[j] * Math.sin([2, 3, 5, 7, 11][j] * a + ph[j]) / (j + 1);
+    const rr = r * (1 + rough * k * .6); out.push(cx + Math.cos(a) * rr * (sx || 1), cy + Math.sin(a) * rr * (sy || 1)); }
+  return out;
+}
+function vnoise(seed) { const g = mulberry(seed), T = []; for (let i = 0; i < 4096; i++) T.push(g());
+  return function (x, y) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    const h = (a, b) => T[((a & 63) * 64 + (b & 63))]; const a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }; }
+
+// ---------------------------------------------------------------- map: islands, shallows, nodes, beacons, harbours
+// Rotationally symmetric: the Tidecaller half is the Coalition half turned 180 degrees about the centre.
+function mirPts(p) { const o = []; for (let i = 0; i < p.length; i += 2) o.push(W - p[i], H - p[i + 1]); return o; }
+const ISL_HALF = [
+  {pts: blob(650, 1050, 150, 3, .3, 1.3, 1), veg: true},
+  {pts: blob(1150, 680, 140, 5, .3, 1.2, 1), veg: true},
+  {pts: blob(1250, 1260, 60, 8, .35, 1.2, 1), veg: false},
+  {pts: blob(400, 480, 80, 11, .35, 1.2, 1), veg: false},
+  {pts: blob(1700, 1640, 60, 14, .4, 1.3, 1), veg: false},
+  {pts: blob(140, 1150, 50, 17, .4, 1, 1.2), veg: false},
+];
+const ISL = ISL_HALF.concat(ISL_HALF.map(L => ({pts: mirPts(L.pts), veg: L.veg})));
+const BANK_HALF = [blob(1230, 1540, 80, 31, .25, .7, 2.4)]; // a sandbar across the south lane: deep-draught ships go round
+const BANKS = BANK_HALF.concat(BANK_HALF.map(mirPts));
+const HQ = {coal: {x: 160, y: 1600}, tide: {x: W - 160, y: H - 1600}};
+// x, y, name, beacon. Index 0-5 Coalition half, 6-11 their mirror images, 12 the centre.
+const HALF = [[450, 1350, 'Breakwater'], [300, 800, 'West Reef'], [950, 1550, 'South Ford'], [1000, 1150, 'Gull Rock'], [1500, 1500, 'Saltpan'], [750, 420, 'North Light', true]];
+const HALF_T = ['Moon Pier', 'East Reef', 'North Ford', 'Bell Rock', 'Tidewrack', 'South Light'];
+const NODE_POS = HALF.map(q => [q[0], q[1], q[2], !!q[3]]).concat(HALF.map((q, i) => [W - q[0], H - q[1], HALF_T[i], !!q[3]]), [[W / 2, H / 2, 'The Strait', true]]);
+const HOME_NODE = {coal: 0, tide: 6};
+// lanes between points: the AI only pushes to the next point along a lane, never past one it doesn't hold
+const LANE_HALF = [[0, 1], [0, 2], [0, 3], [1, 5], [1, 3], [3, 12], [2, 4], [3, 4], [5, 12], [5, 10], [4, 11]];
+const mi = i => i < 6 ? i + 6 : i < 12 ? i - 6 : 12;
+const LANES = []; for (const [a, b] of LANE_HALF.concat(LANE_HALF.map(([a, b]) => [mi(a), mi(b)]))) if (!LANES.some(([x, y]) => (x === a && y === b) || (x === b && y === a))) LANES.push([a, b]);
+
+const G = 16, GW = Math.ceil(W / G), GH = Math.ceil(H / G), terr = new Uint8Array(GW * GH); // 0 land, 1 shallows, 2 deep
+const landD = new Float32Array(GW * GH); // distance to land, px
+(function buildTerrain() {
+  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) { const x = i * G + G / 2, y = j * G + G / 2; let t = 2;
+    for (const b of BANKS) if (inPoly(x, y, b)) t = 1;
+    for (const L of ISL) if (inPoly(x, y, L.pts)) t = 0;
+    if (x < 8 || y < 8 || x > W - 8 || y > H - 8) t = Math.min(t, 1);
+    terr[j * GW + i] = t; }
+  // BFS distance from land; a ring of shallows around every island
+  const q = []; landD.fill(1e9);
+  for (let k = 0; k < terr.length; k++) if (terr[k] === 0) { landD[k] = 0; q.push(k); }
+  for (let h = 0; h < q.length; h++) { const k = q[h], i = k % GW, j = (k / GW) | 0;
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= GW || b >= GH) continue; const n = b * GW + a;
+      if (landD[n] > landD[k] + G) { landD[n] = landD[k] + G; q.push(n); } } }
+  for (let k = 0; k < terr.length; k++) if (terr[k] === 2 && landD[k] <= 36) terr[k] = 1;
+})();
+function cellIdx(x, y) { return clamp(Math.floor(y / G), 0, GH - 1) * GW + clamp(Math.floor(x / G), 0, GW - 1); }
+function passIdx(cls, k) { return cls === 'deep' ? terr[k] === 2 : terr[k] >= 1; }
+function passXY(cls, x, y) { return x > 0 && y > 0 && x < W && y < H && passIdx(cls, cellIdx(x, y)); }
+function lineClear(cls, x0, y0, x1, y1) { const d = dist(x0, y0, x1, y1), n = Math.ceil(d / 6); for (let s = 0; s <= n; s++) { const t = s / Math.max(1, n); if (!passXY(cls, lerp(x0, x1, t), lerp(y0, y1, t))) return false; } return true; }
+function losClear(x0, y0, x1, y1) { const d = dist(x0, y0, x1, y1), n = Math.ceil(d / 8); for (let s = 1; s < n; s++) { const t = s / n; if (terr[cellIdx(lerp(x0, x1, t), lerp(y0, y1, t))] === 0) return false; } return true; }
+function nearestPass(cls, x, y) {
+  const ci = clamp(Math.floor(x / G), 0, GW - 1), cj = clamp(Math.floor(y / G), 0, GH - 1);
+  for (let r = 0; r < 14; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
+    const a = ci + di, b = cj + dj; if (a < 0 || b < 0 || a >= GW || b >= GH) continue; if (passIdx(cls, b * GW + a)) return b * GW + a; }
+  return -1;
+}
+// A* on the grid (8-way, no corner cutting), then string-pulled into a few waypoints
+function findPath(cls, sx, sy, tx, ty) {
+  const s = nearestPass(cls, sx, sy), g = nearestPass(cls, tx, ty); if (s < 0 || g < 0) return null;
+  const N = GW * GH, gs = new Float32Array(N).fill(1e9), came = new Int32Array(N).fill(-1), closed = new Uint8Array(N);
+  const hx = g % GW, hy = (g / GW) | 0, heur = k => { const dx = Math.abs(k % GW - hx), dy = Math.abs(((k / GW) | 0) - hy); return Math.max(dx, dy) + .414 * Math.min(dx, dy); };
+  const heap = []; const push = (f, k) => { heap.push([f, k]); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = i * 2 + 1, r = l + 1; let m = i;
+    if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+  gs[s] = 0; push(heur(s), s); let found = false;
+  while (heap.length) { const [, k] = pop(); if (closed[k]) continue; closed[k] = 1; if (k === g) { found = true; break; }
+    const i = k % GW, j = (k / GW) | 0;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= GW || b >= GH) continue;
+      const n = b * GW + a; if (closed[n] || !passIdx(cls, n)) continue;
+      if (di && dj && (!passIdx(cls, j * GW + a) || !passIdx(cls, b * GW + i))) continue;
+      const ng = gs[k] + (di && dj ? 1.414 : 1) + (terr[n] === 1 && cls !== 'deep' ? .15 : 0); if (ng < gs[n]) { gs[n] = ng; came[n] = k; push(ng + heur(n), n); } } }
+  if (!found) return null;
+  const cells = []; for (let k = g; k >= 0; k = came[k]) { cells.push(k); if (k === s) break; } cells.reverse();
+  const pts = cells.map(k => [(k % GW) * G + G / 2, ((k / GW) | 0) * G + G / 2]);
+  if (passXY(cls, tx, ty)) pts.push([tx, ty]);
+  const out = [pts[0]]; let a = 0;
+  while (a < pts.length - 1) { let b = pts.length - 1; while (b > a + 1 && !lineClear(cls, pts[a][0], pts[a][1], pts[b][0], pts[b][1])) b--; out.push(pts[b]); a = b; }
+  return out;
+}
+
+// ---------------------------------------------------------------- unit drawings (from the recognition chart, simplified)
+function hullPts(L, B, bow, stern) { bow = bow == null ? .28 : bow; stern = stern == null ? .8 : stern; const h = L / 2, b = B / 2, n = 5, out = [h, 0];
+  for (let i = 1; i <= n; i++) { const s = i / n; out.push(h - L * bow * s, -b * Math.sin(s * Math.PI / 2)); }
+  out.push(-h + 2, -b * stern, -h, -b * stern * .7, -h, b * stern * .7, -h + 2, b * stern);
+  for (let i = n; i >= 1; i--) { const s = i / n; out.push(h - L * bow * s, b * Math.sin(s * Math.PI / 2)); } return out; }
+function scalePts(p, k, dx, dy) { const o = []; for (let i = 0; i < p.length; i += 2) o.push(p[i] * k + (dx || 0), p[i + 1] * k + (dy || 0)); return o; }
+function shade(c, p, base, lit, lw, sh) {
+  if (sh !== false) { c.save(); c.translate(sh || 4, (sh || 4) * 1.3); poly(c, p); c.fillStyle = 'rgba(0,0,0,.42)'; c.fill(); c.restore(); }
+  poly(c, p); c.fillStyle = base; c.fill();
+  if (lit) { c.save(); poly(c, p); c.clip(); poly(c, scalePts(p, .9, -1.5, -2.5)); c.fillStyle = lit; c.fill(); c.restore(); }
+  poly(c, p); c.lineWidth = lw || 1.5; c.strokeStyle = C.ink; c.stroke(); }
+function turret(c, x, y, a, r, nb, len, col) { c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = C.ink;
+  for (let i = 0; i < nb; i++) { const o = (i - (nb - 1) / 2) * r * .5; c.fillRect(r * .3, o - r * .1, len, Math.max(1.1, r * .2)); }
+  poly(c, [r, -r * .7, r * .3, -r, -r * .8, -r * .9, -r, 0, -r * .8, r * .9, r * .3, r, r, r * .7]); fillStroke(c, col || C.steel, 1.1); c.restore(); }
+function sail(c, mx, span, belly) { c.beginPath(); c.moveTo(mx, -span); c.quadraticCurveTo(mx + belly, 0, mx, span); c.quadraticCurveTo(mx + belly * .35, 0, mx, -span); c.closePath();
+  c.fillStyle = '#e4dac0'; c.fill(); c.lineWidth = 1.2; c.strokeStyle = C.ink; c.stroke(); }
+const IRON = {base: '#3f3e3a', lit: '#5a5852', top: '#77746b'};
+function dPatrol(c) { shade(c, hullPts(26, 8, .38, .85), C.hullD, C.hull, 1.1, 3); poly(c, [4, -2.6, -3, -3, -5, 0, -3, 3, 4, 2.6]); fillStroke(c, C.steel, .8);
+  c.fillStyle = C.ink; c.fillRect(6, -.5, 6, 1); circ(c, 7, 0, 1.6); fillStroke(c, '#d6d0c0', .6); }
+function dHydro(c) { c.strokeStyle = C.ink; c.lineWidth = 1.6; c.beginPath(); c.moveTo(13, -9); c.lineTo(13, 9); c.moveTo(-15, -8); c.lineTo(-15, 8); c.stroke();
+  shade(c, hullPts(46, 9, .5, .8), C.hullD, C.hull, 1.2, 3); poly(c, [10, -2.5, 2, -3.5, -4, -3.5, -4, 3.5, 2, 3.5, 10, 2.5]); fillStroke(c, C.steel, .9);
+  for (const sg of [-1, 1]) { c.fillStyle = '#4a4945'; c.fillRect(-19, sg * 2.4 - 1.3, 12, 2.6); } }
+function dDestroyer(c, t, m) { const hull = [76, 0, 54, -9, 10, -11.5, -62, -11.5, -75, -8.5, -77, 0, -75, 8.5, -62, 11.5, 10, 11.5, 54, 9];
+  shade(c, hull, C.hullD, C.hull, 2, 6);
+  for (const x0 of [26, -34]) { c.fillStyle = '#3a3935'; c.fillRect(x0, -4, 13, 8); c.strokeStyle = C.ink; c.lineWidth = .8; c.strokeRect(x0, -4, 13, 8); }
+  poly(c, [21, -6, 15, -8, -3, -8, -3, 8, 15, 8, 21, 6]); fillStroke(c, C.steel, 1.4);
+  c.save(); c.translate(5, 0); c.rotate(t * 3.1); c.fillStyle = C.ink; c.fillRect(-8, -1, 16, 2); c.restore();
+  c.beginPath(); c.rect(-22, -4.5, 12, 9); fillStroke(c, '#5b5850', 1.2);
+  circ(c, -62, 0, 8); c.strokeStyle = 'rgba(224,214,189,.6)'; c.lineWidth = 1; c.stroke();
+  turret(c, 44, 0, m.aim || 0, 6, 1, 15); }
+function dMonitor(c, t, m) { const bulge = hullPts(124, 34, .26, .9), hull = hullPts(120, 27, .28, .9);
+  shade(c, bulge, IRON.base, IRON.lit, 1.8, 5); poly(c, hull); fillStroke(c, '#55534d', 1.4);
+  turret(c, 20, 0, m.aim || 0, 12.5, 2, 38, '#8c8a82');
+  poly(c, [-14, -7, -36, -7, -40, 0, -36, 7, -14, 7]); fillStroke(c, IRON.top, 1.2); }
+function dSkiff(c) { shade(c, [15, 0, 4, -5, -14, -4, -14, 4, 4, 5], C.tide, C.tideL, 1.3, 3);
+  c.beginPath(); c.moveTo(2, -9); c.quadraticCurveTo(9, 0, 2, 9); c.quadraticCurveTo(5, 0, 2, -9); fillStroke(c, C.sail, 1); }
+function dRunner(c) { shade(c, hullPts(46, 7, .45, .7), C.tideD, C.tide, 1.2, 3); c.save(); c.translate(6, 0);
+  c.beginPath(); c.moveTo(12, 0); c.quadraticCurveTo(-2, -17, -18, -12); c.quadraticCurveTo(-3, -6, 12, 0); c.closePath(); fillStroke(c, '#d2c6a8', 1); c.restore(); }
+function dGalleon(c, t) { const L = 70, B = 17, hull = [];
+  for (let i = 0; i <= 16; i++) { const s = i / 16, x = L - s * 2 * L, w = B * Math.sin(Math.PI * Math.min(1, s * 1.15)); hull.push(x, -Math.max(w, s > .9 ? B * .6 : 0)); }
+  for (let i = 16; i >= 0; i--) { const s = i / 16, x = L - s * 2 * L, w = B * Math.sin(Math.PI * Math.min(1, s * 1.15)); hull.push(x, Math.max(w, s > .9 ? B * .6 : 0)); }
+  shade(c, hull, C.tide, C.tideL, 2.2, 7); poly(c, [L + 10, 0, L - 4, -3, L - 4, 3]); fillStroke(c, C.brass, 1);
+  c.save(); c.translate(-50, 0); circ(c, 0, 0, 10); fillStroke(c, C.brassD, 1.4); c.rotate(t * .8); c.strokeStyle = C.brass; c.lineWidth = 1.2;
+  for (let k = 0; k < 10; k++) { c.rotate(.628); c.beginPath(); c.moveTo(7, 0); c.lineTo(11.5, 0); c.stroke(); } c.restore();
+  circ(c, -50, 0, 5); c.fillStyle = 'rgba(126,240,192,.6)'; c.fill();
+  for (const [mx, span] of [[36, 26], [2, 32], [-28, 26]]) sail(c, mx, span, 15); }
+function dCatapult(c, t, m) {
+  const L = 36, PX = 8, ph = m.throwT > 0 ? 1 - m.throwT / .5 : 1, th = m.throwT > 0 ? 2 * Math.min(1, ph * 2.2) : 2 * clamp(1 - (m.wind || 0), 0, 1) * 0;
+  const ang = m.throwT > 0 ? th : 0, tipX = PX - L * Math.cos(ang), lift = Math.sin(ang);
+  shade(c, hullPts(72, 26, .2, .9), C.tide, C.tideL, 1.6, 4);
+  for (const sg of [-1, 1]) { poly(c, [PX + 6, sg * 12, PX - 6, sg * 12, PX - 1.5, sg * 3, PX + 1.5, sg * 3]); fillStroke(c, C.brassD, 1); }
+  c.fillStyle = C.brass; c.fillRect(PX - 2, -12, 4, 24); c.strokeStyle = C.ink; c.lineWidth = 1; c.strokeRect(PX - 2, -12, 4, 24);
+  const w = 5 + lift * 2.4, arm = [PX, -w * .7, tipX, -w * .45, tipX, w * .45, PX, w * .7]; poly(c, arm); fillStroke(c, C.brass, 1.2);
+  circ(c, tipX, 0, 5.5 + lift * 2); fillStroke(c, C.brassD, 1.2); if (!(m.throwT > 0)) { circ(c, tipX, 0, 3); c.fillStyle = C.glow; c.fill(); } }
+// reinforcement boats: a small tug with a cross for repair, or a plain launch for new crew
+function dTug(c, side, repair) { shade(c, hullPts(22, 9, .35, .9), side === 'coal' ? C.hullD : C.tide, side === 'coal' ? C.hull : C.tideL, 1.1, 3);
+  c.fillStyle = side === 'coal' ? C.coalUI : C.tideUI; if (repair) { c.fillRect(-4, -1, 8, 2); c.fillRect(-1, -4, 2, 8); } else { circ(c, 0, 0, 2.4); c.fill(); } }
+
+// ---------------------------------------------------------------- unit types
+// hp per ship; rof = seconds between shots; acc = hit chance; arc = indirect fire over islands (needs a spotter's sight)
+const TYPES = {
+  coal: [
+    {key: 'patrol', name: 'Patrol boats', n: 4, hp: 40, speed: 72, cls: 'all', range: 160, dmg: 5, rof: .7, acc: .55, sight: 210, cost: 120, rcost: 25, r: 9, scale: .9, draw: dPatrol, wk: 'mg'},
+    {key: 'hydro', name: 'Hydrofoils', n: 2, hp: 55, speed: 125, cls: 'all', range: 190, dmg: 18, rof: 1.8, acc: .65, sight: 250, cost: 150, rcost: 60, r: 12, scale: .8, draw: dHydro, wk: 'missile'},
+    {key: 'dd', name: 'Destroyer', n: 1, hp: 420, speed: 56, cls: 'deep', range: 240, dmg: 20, rof: 1.3, acc: .7, sight: 250, cost: 320, rcost: 120, r: 24, scale: .55, draw: dDestroyer, wk: 'gun'},
+    {key: 'mon', name: 'Monitor', n: 1, hp: 300, speed: 40, cls: 'deep', range: 430, minr: 110, dmg: 44, splash: 42, rof: 4.6, acc: 1, arc: true, sight: 170, cost: 280, rcost: 100, r: 22, scale: .55, draw: dMonitor, wk: 'shell'},
+  ],
+  tide: [
+    {key: 'skiff', name: 'Tide skiffs', n: 4, hp: 42, speed: 80, cls: 'all', range: 145, dmg: 5, rof: .7, acc: .55, sight: 200, cost: 110, rcost: 22, r: 9, scale: .95, draw: dSkiff, wk: 'mg'},
+    {key: 'runner', name: 'Ebb runners', n: 3, hp: 38, speed: 135, cls: 'all', range: 170, dmg: 9, rof: 1, acc: .55, sight: 270, cost: 140, rcost: 35, r: 10, scale: .8, draw: dRunner, wk: 'mg'},
+    {key: 'galleon', name: 'Spring galleon', n: 1, hp: 400, speed: 62, cls: 'all', range: 220, dmg: 16, rof: 2, acc: .6, volley: 3, sight: 230, cost: 300, rcost: 110, r: 24, scale: .5, draw: dGalleon, wk: 'broadside'},
+    {key: 'cata', name: 'Catapult barges', n: 2, hp: 130, speed: 46, cls: 'all', range: 390, minr: 100, dmg: 30, splash: 36, rof: 4.2, acc: 1, arc: true, sight: 160, cost: 260, rcost: 80, r: 16, scale: .6, draw: dCatapult, wk: 'shell'},
+  ]};
+const SLOTS = {1: [[0, 0]], 2: [[0, -14], [0, 14]], 3: [[12, 0], [-10, -16], [-10, 16]], 4: [[16, 0], [0, -16], [0, 16], [-16, 0]]};
+const AI_ORDER = {coal: ['patrol', 'hydro', 'dd', 'patrol', 'mon', 'hydro', 'dd'], tide: ['skiff', 'runner', 'cata', 'skiff', 'galleon', 'runner', 'galleon']};
+const ENEMY = {coal: 'tide', tide: 'coal'};
+
+// ---------------------------------------------------------------- state
+let S;
+function newGame() {
+  RNG = mulberry(7 + Math.floor(Math.random() * 1e6));
+  S = {t: 0, paused: false, over: null, player: S ? S.player : 'coal', spectate: S ? S.spectate : false, ai: {coal: false, tide: true}, req: {coal: 250, tide: 250}, tickets: {coal: 400, tide: 400},
+    squads: [], boats: [], shots: [], parts: [], log: [], sel: new Set(), nextId: 1, aiT: {coal: 0, tide: 0}, aiIdx: {coal: 0, tide: 0}, hqCd: {coal: 0, tide: 0},
+    stats: {coal: {sent: 0, sunk: 0, lost: 0}, tide: {sent: 0, sunk: 0, lost: 0}}, visT: 0, routeT: 0, route: null, moveMode: false};
+  S.ai = S.spectate ? {coal: true, tide: true} : {coal: S.player !== 'coal', tide: S.player !== 'tide'};
+  S.nodes = NODE_POS.map((p, i) => { const own = i === HOME_NODE.coal ? 'coal' : i === HOME_NODE.tide ? 'tide' : null;
+    return {x: p[0], y: p[1], name: p[2], beacon: p[3], owner: own, prog: own === 'coal' ? 1 : own === 'tide' ? -1 : 0, post: null}; });
+  for (const side of ['coal', 'tide']) { spawnSquad(side, TYPES[side][0]); spawnSquad(side, TYPES[side][1]); }
+  computeVis(); const h = HQ[S.player]; cam.z = .8; centerOn(lerp(h.x, W / 2, .3) + (S.player === 'coal' ? -90 : 90), lerp(h.y, H / 2, .3)); // harbour clear of the fleet list
+  logMsg('Hold more beacons than the enemy to drain their tickets. Posts make nodes pay.', '');
+}
+function spawnSquad(side, def) {
+  const h = HQ[side], a = side === 'coal' ? -.6 : 2.5, sq = {id: S.nextId++, side, def, x: h.x + Math.cos(a) * 50, y: h.y + Math.sin(a) * 50, a, path: null, pi: 0, retreat: false, sup: 0, members: [], goal: null, goalT: 0};
+  const sl = SLOTS[def.n]; for (let i = 0; i < def.n; i++) { const o = rot(sl[i][0] * 1.4, sl[i][1] * 1.4, a); sq.members.push(mkMember(sq, sq.x + o[0], sq.y + o[1], i)); }
+  S.squads.push(sq); return sq;
+}
+function mkMember(sq, x, y, slot) { return {sq, x, y, a: sq.a, hp: sq.def.hp, cd: rnd(0, sq.def.rof), slot, aim: 0, throwT: 0, wakeT: 0, spd: 0}; }
+function rot(x, y, a) { const c = Math.cos(a), s = Math.sin(a); return [x * c - y * s, x * s + y * c]; }
+function squadHP(sq) { let h = 0; for (const m of sq.members) h += m.hp; return h; }
+function inbound(sq) { return S.boats.filter(b => b.sq === sq).length; }
+function logMsg(text, cls) { S.log.push({text, cls, t: S.t}); if (S.log.length > 10) S.log.shift(); logKey = ''; }
+function fmt(t) { const m = Math.floor(t / 60), s = Math.floor(t % 60); return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s; }
+
+// ---------------------------------------------------------------- orders
+function orderMove(sq, x, y, am) { const p = findPath(sq.def.cls, sq.x, sq.y, x, y); if (!p) return false; sq.path = p; sq.pi = 1; sq.retreat = false; sq.amove = !!am; sq.chase = false; sq.anchor = null; return true; }
+// auto-engage: an idle squad closes to firing range on enemies it can see, or on whoever is shooting it,
+// but never strays more than LEASH from where it was left, and sails back when the enemy is gone
+const LEASH = 600;
+function autoEngage(sq) {
+  const d = sq.def; if (sq.retreat || !sq.members.length || (sq.path && !sq.chase)) return;
+  if (!sq.anchor) sq.anchor = {x: sq.x, y: sq.y};
+  const reach = Math.max(d.sight, d.range) + 60, shot = sq.hitFrom && S.t - sq.hitFrom.t < 3; let best = null, bd = 1e9;
+  const consider = (x, y) => { const dd = dist(sq.x, sq.y, x, y); if (dd < bd && dist(sq.anchor.x, sq.anchor.y, x, y) < LEASH) { bd = dd; best = {x, y}; } };
+  for (const o of S.squads) if (o.side !== sq.side) for (const m of o.members) if (seen(sq.side, m.x, m.y) && (dist(sq.x, sq.y, m.x, m.y) < reach || (shot && dist(m.x, m.y, sq.hitFrom.x, sq.hitFrom.y) < 60))) consider(m.x, m.y);
+  for (const n of S.nodes) if (n.post && n.post.side !== sq.side && seen(sq.side, n.x, n.y) && dist(sq.x, sq.y, n.x, n.y) < reach) consider(n.x, n.y);
+  if (!best && shot) consider(sq.hitFrom.x, sq.hitFrom.y); // shot from the fog: turn toward the shooter
+  // close enough that the whole squad can shoot: stop
+  if (best && bd <= d.range * .8 && (d.arc || losClear(sq.x, sq.y, best.x, best.y))) { if (sq.chase) { sq.path = null; sq.chase = false; } return; }
+  if (best) { const k = Math.max(d.minr || 0, d.range * .75) / Math.max(1, bd), tx = best.x + (sq.x - best.x) * k, ty = best.y + (sq.y - best.y) * k;
+    const p = findPath(d.cls, sq.x, sq.y, tx, ty); if (p) { sq.path = p; sq.pi = 1; sq.amove = false; sq.chase = true; } }
+  else if (sq.chase || dist(sq.x, sq.y, sq.anchor.x, sq.anchor.y) > 60) { const p = findPath(d.cls, sq.x, sq.y, sq.anchor.x, sq.anchor.y); if (p) { sq.path = p; sq.pi = 1; sq.amove = true; sq.chase = true; } }
+}
+// attack-move: hold position while any seen enemy is in range, then carry on
+function engaged(sq) { const en = ENEMY[sq.side], r = sq.def.range * .95;
+  for (const n of S.nodes) if (n.post && n.post.side === en && seen(sq.side, n.x, n.y)) for (const m of sq.members) if (dist(m.x, m.y, n.x, n.y) < r) return true;
+  for (const o of S.squads) if (o.side === en) for (const e of o.members) { if (!seen(sq.side, e.x, e.y)) continue;
+  for (const m of sq.members) { const d = dist(m.x, m.y, e.x, e.y); if (d < r && !(sq.def.minr && d < sq.def.minr) && (sq.def.arc || losClear(m.x, m.y, e.x, e.y))) return true; } } return false; }
+function orderRetreat(sq) { const h = HQ[sq.side]; if (orderMove(sq, h.x, h.y)) { sq.retreat = true; if (sq.side === S.player) logMsg(sq.def.name + ' retreating to harbour.', ''); } }
+// replacements cost 30% less than buying the ship new; a full repair costs 50% less than a new squad, scaled by the damage
+function reinforceCost(sq) { const d = sq.def, miss = d.n - sq.members.length; if (miss > 0) return Math.ceil(miss * d.cost / d.n * .7);
+  const dmg = 1 - squadHP(sq) / (sq.members.length * d.hp); return dmg > .05 ? Math.ceil(d.cost * .5 * dmg) : 0; }
+function orderReinforce(sq) {
+  if (inbound(sq)) return false; const cost = reinforceCost(sq); if (!cost || S.req[sq.side] < cost) return false;
+  S.req[sq.side] -= cost; const miss = sq.def.n - sq.members.length, h = HQ[sq.side];
+  const n = miss > 0 ? miss : 1;
+  for (let i = 0; i < n; i++) { S.boats.push({side: sq.side, sq, x: h.x + rnd(-10, 10), y: h.y + rnd(-10, 10), a: 0, hp: 30, path: null, pi: 0, repathT: 0, repair: miss <= 0, delay: i * .8, refund: cost / n});
+    S.stats[sq.side].sent++; }
+  return true;
+}
+function build(side, def) { if (S.req[side] < def.cost) return null; S.req[side] -= def.cost; const sq = spawnSquad(side, def);
+  if (side === S.player) logMsg(def.name + ' launched from harbour.', 'good'); return sq; }
+
+// ---------------------------------------------------------------- posts: built by a squad on a node you hold; full pay only once built
+const POST = {cost: 120, time: 16, hp: 260, range: 200, dmg: 6, rof: .8, acc: .55, sight: 230};
+function nodeAt(sq) { for (const n of S.nodes) if (dist(sq.x, sq.y, n.x, n.y) < 80) return n; return null; }
+function canPost(sq) { const n = nodeAt(sq); return n && !n.beacon && n.owner === sq.side && !n.post ? n : null; }
+function postOK(side, n) { return n && !n.beacon && n.owner === side && !n.post; }
+function placePost(side, n) { if (!postOK(side, n) || S.req[side] < POST.cost) return false; S.req[side] -= POST.cost;
+  n.post = {side, hp: POST.hp * .25, built: 0, cd: 0, isPost: true}; if (side === S.player) logMsg('Building a post at ' + n.name + '. It pauses while enemies are near.', ''); return true; }
+function orderPost(sq) { return placePost(sq.side, canPost(sq)); }
+// placing a post: the node under the cursor you can build on, or null
+function postTarget(x, y) { let best = null, bd = 110; for (const n of S.nodes) { const d = dist(n.x, n.y, x, y); if (d < bd && postOK(S.player, n)) { bd = d; best = n; } } return best; }
+function dropPost(x, y, keep) { const n = postTarget(x, y);
+  if (!n) { logMsg('Posts go on nodes you hold that have no post yet.', 'bad'); }
+  else if (S.req[S.player] < POST.cost) logMsg('Not enough requisition for a post.', 'bad');
+  else placePost(S.player, n);
+  if (!keep) S.placing = false; }
+// diminishing returns: each extra finished post pays less than the last; unposted nodes only trickle
+function income(side) { let inc = 2, k = 0; for (const n of S.nodes) if (n.owner === side && !n.beacon) { if (n.post && n.post.side === side && n.post.built >= 1) inc += 1.3 * Math.pow(.82, k++); else inc += .3; }
+  return inc * P.income; }
+function beacons(side) { let b = 0; for (const n of S.nodes) if (n.beacon && n.owner === side) b++; return b; }
+
+// ---------------------------------------------------------------- vision (both sides, recomputed a few times a second)
+const VG = 25, VW = Math.ceil(W / VG), VH = Math.ceil(H / VG), vis = {coal: new Uint8Array(VW * VH), tide: new Uint8Array(VW * VH)};
+function stamp(v, x, y, r) { const i0 = Math.max(0, Math.floor((x - r) / VG)), i1 = Math.min(VW - 1, Math.floor((x + r) / VG)), j0 = Math.max(0, Math.floor((y - r) / VG)), j1 = Math.min(VH - 1, Math.floor((y + r) / VG));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const cx = i * VG + VG / 2, cy = j * VG + VG / 2; if ((cx - x) * (cx - x) + (cy - y) * (cy - y) <= r * r) v[j * VW + i] = 1; } }
+function computeVis() { for (const side of ['coal', 'tide']) { const v = vis[side]; v.fill(0); stamp(v, HQ[side].x, HQ[side].y, 260);
+  for (const n of S.nodes) { if (n.owner === side) stamp(v, n.x, n.y, 110); if (n.post && n.post.side === side) stamp(v, n.x, n.y, n.post.built >= 1 ? POST.sight : 120); }
+  for (const sq of S.squads) if (sq.side === side) for (const m of sq.members) stamp(v, m.x, m.y, sq.def.sight);
+  for (const b of S.boats) if (b.side === side) stamp(v, b.x, b.y, 110); } }
+function seen(side, x, y) { const i = clamp(Math.floor(x / VG), 0, VW - 1), j = clamp(Math.floor(y / VG), 0, VH - 1); return vis[side][j * VW + i] === 1; }
+function playerSees(x, y) { return P.fog < .5 || seen(S.player, x, y); }
+
+// ---------------------------------------------------------------- combat
+function targetsOf(side) { const out = []; const en = ENEMY[side];
+  for (const sq of S.squads) if (sq.side === en) for (const m of sq.members) out.push({x: m.x, y: m.y, r: sq.def.r, ref: m, boat: false});
+  for (const b of S.boats) if (b.side === en && b.delay <= 0) out.push({x: b.x, y: b.y, r: 8, ref: b, boat: true});
+  for (const n of S.nodes) if (n.post && n.post.side === en) out.push({x: n.x, y: n.y, r: 16, ref: n.post, boat: false});
+  return out; }
+const SUPW = {mg: 1.6, gun: .5, missile: .5, shell: .9, broadside: .9}; // machine guns pin, big guns kill
+function hurt(ref, dmg, isBoat, wk) {
+  if (isBoat) { ref.hp -= dmg; return; }
+  if (ref.isPost) { ref.hp -= dmg * .6; return; }
+  ref.hp -= dmg * P.lethal; suppress(ref.sq, dmg, SUPW[wk] || 1); // ships die slowly; suppression builds from the raw hit
+}
+// suppression: hits and near misses build it; it slows a squad hard (pinned at 1+) so nobody sails through a gunline
+function suppress(sq, dmg, k) { const big = sq.def.n === 1; sq.sup = Math.min(2, sq.sup + dmg / (sq.def.hp * Math.min(2, sq.def.n)) * 2.6 * k * P.supp * (big ? .5 : 1)); sq.fireT = 1.5;
+}
+function fire(m, tg) {
+  const d = m.sq.def, sup = m.sq.sup >= .6, side = m.sq.side;
+  const vol = d.volley || 1;
+  for (let v = 0; v < vol; v++) {
+    if (d.arc) { const T = .9 + dist(m.x, m.y, tg.x, tg.y) / 420, sp = 1 + (sup ? .6 : 0);
+      const ex = tg.x + gauss() * 22 * sp, ey = tg.y + gauss() * 22 * sp;
+      S.shots.push({x: m.x, y: m.y, x0: m.x, y0: m.y, tx: ex, ty: ey, T, t: 0, arc: true, side, dmg: d.dmg, splash: d.splash, w: 3});
+      if (d.key === 'cata') m.throwT = .5; else muzzle(m.x, m.y, m.aim + m.a, 2);
+    } else {
+      const hit = RNG() < d.acc * (sup ? .55 : 1) * (tg.boat ? .8 : 1), spread = .05 * (sup ? 2 : 1);
+      const a = Math.atan2(tg.y - m.y, tg.x - m.x) + gauss() * spread * (hit ? .2 : 1), dd = dist(m.x, m.y, tg.x, tg.y) * (hit ? 1 : rnd(.85, 1.2)), sp = d.wk === 'missile' ? 520 : 900;
+      const ox = m.x + Math.cos(a) * 6, oy = m.y + Math.sin(a) * 6;
+      S.shots.push({x: ox, y: oy, x0: ox, y0: oy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: dd / sp, max: dd / sp, hit, ref: tg.ref, boat: tg.boat, side, dmg: d.dmg, wk: d.wk, w: d.wk === 'mg' ? 1.2 : 2, tail: d.wk === 'mg' ? 18 : 34, missile: d.wk === 'missile'});
+      muzzle(ox, oy, a, d.wk === 'mg' ? .6 : 1.2);
+    }
+  }
+}
+function muzzle(x, y, a, s) { S.parts.push({k: 'flash', x, y, a, life: .07, max: .07, s}); }
+function splash(x, y, big) { for (let i = 0; i < (big ? 14 : 5); i++) { const a = rnd(0, 6.28), s = rnd(10, 50) * (big ? 1.5 : 1); S.parts.push({k: 'drop', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: .9, max: .9}); }
+  S.parts.push({k: 'foam', x, y, r: big ? 9 : 4, life: big ? 2 : 1.1, max: big ? 2 : 1.1}); if (big) for (let k = 0; k < 2; k++) S.parts.push({k: 'ring', x, y, r: 6 + k * 5, life: 1.4 + k * .3, max: 1.4 + k * .3}); }
+function sparks(x, y, n) { for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), s = rnd(60, 220); S.parts.push({k: 'spark', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rnd(.1, .3), max: .3}); } }
+function sink(x, y, a, def, side) { S.parts.push({k: 'wreck', x, y, a, def, side, life: 7, max: 7}); for (let i = 0; i < 6; i++) S.parts.push({k: 'smoke', x: x + rnd(-6, 6), y: y + rnd(-6, 6), r: rnd(5, 9), vx: rnd(4, 16), vy: rnd(-12, -3), life: rnd(1.6, 2.8), max: 2.8}); sparks(x, y, 10); }
+
+// ---------------------------------------------------------------- simulation step
+function step(dt) {
+  if (S.over) return;
+  S.t += dt;
+  // economy: nodes pay (posts in full, with diminishing returns); only beacons drain tickets
+  for (const side of ['coal', 'tide']) S.req[side] += income(side) * dt;
+  const diff = beacons('coal') - beacons('tide'); if (diff > 0) S.tickets.tide -= diff * .6 * dt; else if (diff < 0) S.tickets.coal -= -diff * .6 * dt;
+  for (const side of ['coal', 'tide']) if (S.tickets[side] <= 0) { S.tickets[side] = 0; S.over = ENEMY[side]; logMsg((S.over === 'coal' ? 'Coalition' : 'Tidecallers') + ' win.', S.over === S.player ? 'good' : 'bad'); return; }
+  S.visT -= dt; if (S.visT <= 0) { S.visT = .2; computeVis(); }
+  const tgts = {coal: targetsOf('coal'), tide: targetsOf('tide')};
+  // squads
+  for (const sq of S.squads) {
+    const d = sq.def; sq.fireT = (sq.fireT || 0) - dt; sq.sup = Math.max(0, sq.sup - (sq.fireT > 0 ? .1 : .35) * dt);
+    const supK = sq.retreat ? 1 : clamp(1 - .65 * sq.sup, .2, 1); // retreat ignores suppression, like DoW
+    let spd = d.speed * P.uspeed * supK * (sq.retreat ? 1.35 : 1);
+    let lag = 0; for (const m of sq.members) lag += dist(m.x, m.y, sq.x, sq.y); lag /= Math.max(1, sq.members.length); if (lag > 40) spd *= .5;
+    sq.chaseT = (sq.chaseT || 0) - dt; if (sq.chaseT <= 0) { sq.chaseT = .5; autoEngage(sq); }
+    sq.hold = sq.amove && sq.path && !sq.retreat && engaged(sq);
+    if (sq.path && sq.pi < sq.path.length && !sq.hold) { const p = sq.path[sq.pi], dx = p[0] - sq.x, dy = p[1] - sq.y, dd = Math.hypot(dx, dy);
+      if (dd < 4) sq.pi++; else { const st = Math.min(dd, spd * dt); sq.x += dx / dd * st; sq.y += dy / dd * st; sq.a += angDiff(sq.a, Math.atan2(dy, dx)) * Math.min(1, dt * 3); } }
+    else if (!sq.hold) { if (sq.path && !sq.chase) sq.anchor = {x: sq.x, y: sq.y}; sq.path = null; sq.amove = false; sq.chase = false; if (sq.retreat && dist(sq.x, sq.y, HQ[sq.side].x, HQ[sq.side].y) < 90) sq.retreat = false; }
+    const atHome = dist(sq.x, sq.y, HQ[sq.side].x, HQ[sq.side].y) < 120;
+    const sl = SLOTS[d.n];
+    for (const m of sq.members) {
+      if (atHome && !sq.path) m.hp = Math.min(d.hp, m.hp + d.hp * .08 * dt);
+      const o = rot(sl[m.slot % sl.length][0] * 1.4, sl[m.slot % sl.length][1] * 1.4, sq.a); let tx = sq.x + o[0], ty = sq.y + o[1];
+      if (!passXY(d.cls, tx, ty)) { tx = sq.x; ty = sq.y; }
+      // blocked by land on the way to its slot? find its own way round instead of grinding against the rock
+      if (!lineClear(d.cls, m.x, m.y, tx, ty)) { m.repT = (m.repT || 0) - dt;
+        if (m.repT <= 0 || !m.path) { m.path = findPath(d.cls, m.x, m.y, tx, ty); m.pi = 1; m.repT = 1; }
+        if (m.path) { while (m.pi < m.path.length - 1 && dist(m.x, m.y, m.path[m.pi][0], m.path[m.pi][1]) < 8) m.pi++; if (m.pi < m.path.length) { tx = m.path[m.pi][0]; ty = m.path[m.pi][1]; } } }
+      else m.path = null;
+      const dx = tx - m.x, dy = ty - m.y, dd = Math.hypot(dx, dy), v = Math.min(spd * 1.4, dd * 3);
+      if (dd > .5) { const nx = m.x + dx / dd * v * dt, ny = m.y + dy / dd * v * dt; if (passXY(d.cls, nx, ny)) { m.x = nx; m.y = ny; } else if (passXY(d.cls, nx, m.y)) m.x = nx; else if (passXY(d.cls, m.x, ny)) m.y = ny; }
+      m.spd = v; const ta = v > 8 ? Math.atan2(dy, dx) : sq.a; m.a += angDiff(m.a, ta) * Math.min(1, dt * 4);
+      if (m.throwT > 0) m.throwT -= dt;
+      // weapons
+      m.cd -= dt * (sq.sup >= .6 ? .7 : 1);
+      if (m.cd <= 0) {
+        let best = null, bd = 1e9;
+        for (const tg of tgts[sq.side]) { const dd2 = dist(m.x, m.y, tg.x, tg.y); if (dd2 > d.range || dd2 >= bd || (d.minr && dd2 < d.minr)) continue;
+          if (!seen(sq.side, tg.x, tg.y)) continue; if (!d.arc && !losClear(m.x, m.y, tg.x, tg.y)) continue; best = tg; bd = dd2; }
+        if (best) { m.aim = angDiff(m.a, Math.atan2(best.y - m.y, best.x - m.x)); fire(m, best); m.cd = d.rof * rnd(.85, 1.15); } else m.cd = .25;
+      }
+      m.wakeT -= dt; if (m.wakeT <= 0 && m.spd > 12) { m.wakeT = .09; wake(m, sq.side, d); }
+    }
+  }
+  // posts: build while a friendly squad stays and no enemy is there; finished posts shoot
+  for (const n of S.nodes) { const po = n.post; if (!po) continue;
+    if (po.built < 1) { let mine = false, foe = false; for (const sq of S.squads) if (dist(sq.x, sq.y, n.x, n.y) < 90 && !sq.retreat) { if (sq.side === po.side) mine = true; else foe = true; }
+      if (!foe) { po.built = Math.min(1, po.built + dt / POST.time); po.hp = Math.min(POST.hp, po.hp + POST.hp * .75 * dt / POST.time);
+        if (po.built >= 1) logMsg((po.side === S.player ? 'Post finished at ' : 'Enemy post finished at ') + n.name + '.', po.side === S.player ? 'good' : 'bad'); } }
+    else { po.cd -= dt; if (po.cd <= 0) { let best = null, bd = POST.range; for (const tg of tgts[po.side]) { const dd = dist(n.x, n.y, tg.x, tg.y); if (dd < bd && seen(po.side, tg.x, tg.y)) { bd = dd; best = tg; } }
+      if (best) { po.cd = POST.rof * rnd(.85, 1.15); fire({x: n.x, y: n.y, a: 0, aim: 0, sq: {def: {acc: POST.acc, dmg: POST.dmg, wk: 'mg', key: 'post'}, sup: 0, side: po.side}}, best); } else po.cd = .3; } }
+    if (po.hp <= 0) { n.post = null; sink(n.x, n.y, 0, {r: 14}, po.side); sparks(n.x, n.y, 20); logMsg((po.side === S.player ? 'Our post at ' : 'Enemy post at ') + n.name + ' destroyed.', po.side === S.player ? 'bad' : 'good'); } }
+  // harbour guns keep spawn-camping honest
+  for (const side of ['coal', 'tide']) { S.hqCd[side] -= dt; if (S.hqCd[side] > 0) continue; const h = HQ[side];
+    let best = null, bd = 230; for (const tg of tgts[side]) { const dd = dist(h.x, h.y, tg.x, tg.y); if (dd < bd) { bd = dd; best = tg; } }
+    if (best) { S.hqCd[side] = 1; fire({x: h.x, y: h.y, a: 0, aim: 0, sq: {def: {acc: .7, dmg: 16, wk: 'gun', key: 'hq'}, sup: 0, side}}, best); } else S.hqCd[side] = .3; }
+  // shots
+  for (const s of S.shots) {
+    if (s.arc) { s.t += dt; const f = s.t / s.T; s.x = lerp(s.x0, s.tx, f); s.y = lerp(s.y0, s.ty, f); s.z = Math.sin(Math.PI * Math.min(1, f)) * (40 + dist(s.x0, s.y0, s.tx, s.ty) * .18);
+      if (f >= 1) { s.dead = true; const land = terr[cellIdx(s.tx, s.ty)] === 0; if (land) { sparks(s.tx, s.ty, 8); S.parts.push({k: 'smoke', x: s.tx, y: s.ty, r: 8, vx: 6, vy: -8, life: 2, max: 2}); } else splash(s.tx, s.ty, true);
+        for (const tg of tgts[s.side]) { const dd = dist(tg.x, tg.y, s.tx, s.ty); if (dd < s.splash + tg.r * .5) { hurt(tg.ref, s.dmg * (1 - dd / (s.splash + tg.r)) + s.dmg * .2, tg.boat, 'shell'); sparks(tg.x, tg.y, 6); } else if (tg.ref.sq && dd < s.splash * 2.5) suppress(tg.ref.sq, s.dmg, .4); if (tg.ref.sq && dd < s.splash * 2.5) tg.ref.sq.hitFrom = {x: s.x0, y: s.y0, t: S.t}; } } }
+    else { s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+      if (s.life <= 0) { s.dead = true; if (s.ref.sq) s.ref.sq.hitFrom = {x: s.x0, y: s.y0, t: S.t}; if (!s.hit && s.ref.sq && s.ref.hp > 0) suppress(s.ref.sq, s.dmg, .5 * (SUPW[s.wk] || 1));
+      if (s.hit && s.ref.hp > 0) { hurt(s.ref, s.dmg, s.boat, s.wk); sparks(s.x, s.y, s.missile ? 10 : 4); if (s.missile) S.parts.push({k: 'fireball', x: s.x, y: s.y, life: .3, max: .3}); } else if (terr[cellIdx(s.x, s.y)] !== 0) splash(s.x, s.y, false); } }
+  }
+  S.shots = S.shots.filter(s => !s.dead);
+  // reinforcement boats sail out from the harbour to their squad
+  for (const b of S.boats) {
+    if (b.delay > 0) { b.delay -= dt; continue; }
+    const sq = b.sq, alive = S.squads.indexOf(sq) >= 0 && sq.members.length > 0, h = HQ[b.side];
+    const tx = alive ? sq.x : h.x, ty = alive ? sq.y : h.y;
+    b.repathT -= dt; if (b.repathT <= 0 || !b.path) { b.repathT = 1.5; b.path = findPath('all', b.x, b.y, tx, ty); b.pi = 1; }
+    if (b.path && b.pi < b.path.length) { const p = b.path[b.pi], dx = p[0] - b.x, dy = p[1] - b.y, dd = Math.hypot(dx, dy);
+      if (dd < 4) b.pi++; else { const st = Math.min(dd, P.rspeed * dt); b.x += dx / dd * st; b.y += dy / dd * st; b.a += angDiff(b.a, Math.atan2(dy, dx)) * Math.min(1, dt * 5); } }
+    b.wakeT = (b.wakeT || 0) - dt; if (b.wakeT <= 0) { b.wakeT = .1; S.parts.push({k: 'foamdot', x: b.x - Math.cos(b.a) * 8, y: b.y - Math.sin(b.a) * 8, life: 1.2, max: 1.2}); }
+    if (!alive && dist(b.x, b.y, h.x, h.y) < 40) { b.done = true; S.req[b.side] += b.refund * .5; continue; }
+    if (alive && dist(b.x, b.y, sq.x, sq.y) < 26) { b.done = true;
+      if (b.repair) { for (const m of sq.members) m.hp = sq.def.hp; }
+      else if (sq.members.length < sq.def.n) { const used = new Set(sq.members.map(m => m.slot)); let sl = 0; while (used.has(sl)) sl++; sq.members.push(mkMember(sq, b.x, b.y, sl)); }
+    }
+    if (b.hp <= 0) { b.done = true; S.stats[b.side].sunk++; sink(b.x, b.y, b.a, null, b.side);
+      if (b.side === S.player) logMsg('Reinforcements for ' + b.sq.def.name + ' sunk on the way out.', 'bad'); else logMsg('Enemy reinforcements sunk.', 'good'); }
+  }
+  S.boats = S.boats.filter(b => !b.done);
+  // deaths
+  for (const sq of S.squads) { const before = sq.members.length; sq.members = sq.members.filter(m => { if (m.hp > 0) return true; sink(m.x, m.y, m.a, sq.def, sq.side); return false; });
+    if (before && !sq.members.length) { S.stats[sq.side].lost++; sq.dead = true; if (sq.side === S.player) logMsg(sq.def.name + ' lost.', 'bad'); else logMsg('Enemy ' + sq.def.name + ' destroyed.', 'good'); S.sel.delete(sq); } }
+  S.squads = S.squads.filter(sq => !sq.dead);
+  // capture
+  for (const n of S.nodes) {
+    const here = {coal: false, tide: false};
+    for (const sq of S.squads) if (!sq.retreat) for (const m of sq.members) if (dist(m.x, m.y, n.x, n.y) < 70) { here[sq.side] = true; break; }
+    const ps = n.post && n.post.side; // an enemy post must be destroyed before the node can be taken
+    if (here.coal && !here.tide && ps !== 'tide') n.prog = Math.min(1, n.prog + dt / 7); else if (here.tide && !here.coal && ps !== 'coal') n.prog = Math.max(-1, n.prog - dt / 7);
+    const was = n.owner;
+    if (n.owner === 'coal' && n.prog <= 0) n.owner = null; if (n.owner === 'tide' && n.prog >= 0) n.owner = null;
+    if (n.prog >= 1) n.owner = 'coal'; if (n.prog <= -1) n.owner = 'tide';
+    if (n.owner !== was && n.owner) logMsg(n.name + ' taken by ' + (n.owner === 'coal' ? 'the Coalition' : 'the Tidecallers') + '.', n.owner === S.player ? 'good' : 'bad');
+  }
+  // particles
+  for (const p of S.parts) { p.life -= dt; if (p.vx !== undefined) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .97; p.vy *= .97; } }
+  S.parts = S.parts.filter(p => p.life > 0);
+  for (const side of ['coal', 'tide']) if (S.ai[side]) { S.aiT[side] -= dt; if (S.aiT[side] <= 0) { S.aiT[side] = 1.2; think(side); } }
+}
+function wake(m, side, d) { const bx = m.x - Math.cos(m.a) * d.r * .9, by = m.y - Math.sin(m.a) * d.r * .9, big = d.r > 15;
+  if (side === 'coal') { for (const sg of [-1, 1]) { const la = m.a + Math.PI + sg * .45; S.parts.push({k: 'foamdot', x: bx, y: by, vx: Math.cos(la) * 18, vy: Math.sin(la) * 18, life: big ? 1.8 : 1.2, max: 1.8, w: big ? 2 : 1.4}); } }
+  else { if (RNG() < .6) { const sg = RNG() < .5 ? -1 : 1; S.parts.push({k: 'eddy', x: bx, y: by, vx: -Math.sin(m.a) * sg * 10, vy: Math.cos(m.a) * sg * 10, spin: sg * 1.6, r: big ? 3.5 : 2.2, life: 2, max: 2, glow: RNG() < .2}); } } }
+
+// ---------------------------------------------------------------- AI (same brain can run either side)
+function think(side) {
+  const en = ENEMY[side], ag = P.aggro, mine = S.squads.filter(s => s.side === side);
+  { const free = S.nodes.filter(n => postOK(side, n)).sort((a, b) => dist(a.x, a.y, HQ[side].x, HQ[side].y) - dist(b.x, b.y, HQ[side].x, HQ[side].y));
+    if (free.length && S.req[side] >= POST.cost) placePost(side, free[0]); } // posts come before new ships
+  // build in a fixed rhythm, a little slower at low aggression
+  const want = TYPES[side].find(t => t.key === AI_ORDER[side][S.aiIdx[side] % AI_ORDER[side].length]);
+  if (S.req[side] >= want.cost * (1.3 - .3 * ag) && mine.length < 4 + Math.round(4 * ag)) { build(side, want); S.aiIdx[side]++; }
+  else if (mine.length < 2 && S.req[side] >= TYPES[side][0].cost) build(side, TYPES[side][0]); // never sit broke on an empty sea
+  // frontier: nodes we hold, plus nodes one lane away from them (our home node if we hold nothing)
+  const front = new Set(); S.nodes.forEach((n, i) => { if (n.owner === side) front.add(i); });
+  if (!front.size) front.add(HOME_NODE[side]);
+  for (const [a, b] of LANES) { if (S.nodes[a].owner === side) front.add(b); if (S.nodes[b].owner === side) front.add(a); }
+  const enemyNear = (x, y, r) => { let n = 0; for (const sq of S.squads) if (sq.side === en) for (const m of sq.members) if (dist(m.x, m.y, x, y) < r) n++; return n; };
+  for (const sq of mine) {
+    const frac = squadHP(sq) / (sq.def.hp * sq.def.n);
+    if (sq.retreat) continue;
+    if (frac < .3 - .1 * (ag - 1) && dist(sq.x, sq.y, HQ[side].x, HQ[side].y) > 200) { orderRetreat(sq); continue; }
+    if (reinforceCost(sq) && !inbound(sq) && (sq.members.length < sq.def.n || frac < .6)) orderReinforce(sq);
+    sq.goalT -= 1.2;
+    const g = sq.goal;
+    const here = nodeAt(sq); if (here && here.post && here.post.side === side && here.post.built < 1 && !sq.def.arc) continue; // guard the build
+    if (g && g.owner !== side && sq.goalT > 0) continue;
+    if (g && g.owner === side && sq.goalT > 0 && sq.path) continue;
+    // pick a goal node
+    let best = null, bs = 1e9;
+    for (const n of S.nodes) { if (!front.has(S.nodes.indexOf(n))) continue;
+      let s = dist(sq.x, sq.y, n.x, n.y);
+      if (n.owner === side) s += 600 - enemyNear(n.x, n.y, 220) * 150;
+      if (n.owner === en) s -= 120 * ag;
+      if (n.beacon && n.owner !== side) s -= 300 * ag; // beacons win games
+      if (sq.def.n > 1 && sq.def.speed > 110) s -= dist(n.x, n.y, HQ[side].x, HQ[side].y) * .4 - enemyNear(n.x, n.y, 250) * 120; // raiders back-cap
+      if (sq.def.n === 1 && !sq.def.arc && n.beacon) s -= 200 * ag; // heavies sit on beacons
+      if (sq.def.cls === 'deep' && !DEEP_OK[S.nodes.indexOf(n)]) s += 2000;
+      if (s < bs) { bs = s; best = n; }
+    }
+    if (sq.def.arc) { // artillery follows the nearest friendly heavy or line squad, from behind
+      let buddy = null, bd = 1e9; for (const o of mine) if (o !== sq && !o.def.arc) { const dd = dist(o.x, o.y, sq.x, sq.y); if (dd < bd) { bd = dd; buddy = o; } }
+      if (buddy) { const h = HQ[side], k = 140 / Math.max(1, dist(buddy.x, buddy.y, h.x, h.y)); orderMove(sq, buddy.x + (h.x - buddy.x) * k, buddy.y + (h.y - buddy.y) * k, true); sq.goal = null; sq.goalT = 5; continue; }
+    }
+    if (best) { sq.goal = best; sq.goalT = 10; orderMove(sq, best.x + rnd(-30, 30), best.y + rnd(-30, 30), !(sq.def.n > 1 && sq.def.speed > 110)); } // raiders run, everyone else attack-moves
+  }
+}
+
+let DEEP_OK = null; // which points deep-draught ships can reach, found once
+// ---------------------------------------------------------------- static map layer (built once)
+const sea = mkCanvas(W, H), chop = mkCanvas(512, 512);
+function buildSea() {
+  const s = sea.getContext('2d'), N1 = vnoise(3), lw = Math.ceil(W / 8), lh = Math.ceil(H / 8), low = mkCanvas(lw, lh), lc = low.getContext('2d'), img = lc.createImageData(lw, lh);
+  // smooth shallowness field: bilinear distance-to-land plus the sand banks, so edges don't show the nav grid's steps
+  const ld = (x, y) => { const fx = clamp(x / G - .5, 0, GW - 1.001), fy = clamp(y / G - .5, 0, GH - 1.001), i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, a = landD[j * GW + i], b = landD[j * GW + i + 1], c2 = landD[(j + 1) * GW + i], d2 = landD[(j + 1) * GW + i + 1];
+    return lerp(lerp(a, b, u), lerp(c2, d2, u), v); };
+  const SH = new Float32Array(lw * lh);
+  for (let j = 0; j < lh; j++) for (let i = 0; i < lw; i++) { const x = i * 8 + 4, y = j * 8 + 4, dl = ld(x, y);
+    let sh = clamp((50 - dl) / 18, 0, 1); for (const b of BANKS) if (inPoly(x, y, b)) sh = 1; SH[j * lw + i] = sh;
+    const d = Math.min(1, dl / 260), n = (N1(x / 70, y / 70) - .5) * 16, deep = [lerp(52, 18, d), lerp(90, 36, d), lerp(86, 36, d)], shal = [82, 128, 116];
+    const q = (j * lw + i) * 4; for (let ch = 0; ch < 3; ch++) img.data[q + ch] = lerp(deep[ch], shal[ch], sh) + n; img.data[q + 3] = 255; }
+  lc.putImageData(img, 0, 0); s.imageSmoothingEnabled = true; s.drawImage(low, 0, 0, W, H);
+  // dashed contour where the shallows end (marching squares on the smooth field)
+  s.strokeStyle = 'rgba(224,214,189,.3)'; s.lineWidth = 1.2; s.setLineDash([5, 4]); s.beginPath();
+  for (let j = 0; j < lh - 1; j++) for (let i = 0; i < lw - 1; i++) {
+    const v = [SH[j * lw + i], SH[j * lw + i + 1], SH[(j + 1) * lw + i + 1], SH[(j + 1) * lw + i]], cs = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], e = [];
+    for (let k = 0; k < 4; k++) { const a = k, b = (k + 1) % 4; if ((v[a] > .5) !== (v[b] > .5)) { const tt = (.5 - v[a]) / (v[b] - v[a]); e.push((cs[a][0] + (cs[b][0] - cs[a][0]) * tt) * 8 + 4, (cs[a][1] + (cs[b][1] - cs[a][1]) * tt) * 8 + 4); } }
+    if (e.length >= 4) { s.moveTo(e[0], e[1]); s.lineTo(e[2], e[3]); } }
+  s.stroke(); s.setLineDash([]);
+  const g = mulberry(9); s.fillStyle = 'rgba(214,198,150,.18)'; for (let i = 0; i < 8000; i++) { const x = g() * W, y = g() * H; if (terr[cellIdx(x, y)] === 1) s.fillRect(x, y, 1.6, 1.6); }
+  s.lineWidth = 1.1; for (let i = 0; i < 4000; i++) { const x = g() * W, y = g() * H; if (terr[cellIdx(x, y)] === 0) continue; const l = 5 + g() * 10;
+    s.strokeStyle = 'rgba(0,0,0,' + (.15 + g() * .2).toFixed(2) + ')'; s.beginPath(); s.moveTo(x, y); s.quadraticCurveTo(x + l / 2, y - 3, x + l, y); s.stroke(); }
+  for (const L of ISL) {
+    poly(s, L.pts); s.strokeStyle = 'rgba(233,228,212,.35)'; s.lineWidth = 8; s.stroke();
+    s.save(); s.translate(7, 8); poly(s, L.pts); s.fillStyle = 'rgba(0,0,0,.5)'; s.fill(); s.restore();
+    poly(s, L.pts); fillStroke(s, C.rock, 3);
+    let cx = 0, cy = 0; const n = L.pts.length / 2; for (let i = 0; i < L.pts.length; i += 2) { cx += L.pts[i] / n; cy += L.pts[i + 1] / n; }
+    s.save(); poly(s, L.pts); s.clip();
+    const top = []; for (let i = 0; i < L.pts.length; i += 2) top.push(cx + (L.pts[i] - cx) * .82 - 4, cy + (L.pts[i + 1] - cy) * .82 - 4); poly(s, top); s.fillStyle = L.veg ? '#d6cbb0' : C.rockL; s.fill();
+    if (L.veg) { const v = []; for (let i = 0; i < L.pts.length; i += 2) v.push(cx + (L.pts[i] - cx) * .58 - 5, cy + (L.pts[i + 1] - cy) * .58 - 5); poly(s, v); s.fillStyle = '#2c4334'; s.fill();
+      const g2 = mulberry(L.pts.length); s.fillStyle = '#3b5a44'; for (let i = 0; i < 40; i++) { const x = cx + (g2() - .5) * 180, y = cy + (g2() - .5) * 140; if (inPoly(x, y, v)) { circ(s, x, y, 3 + g2() * 4); s.fill(); } } }
+    s.strokeStyle = 'rgba(7,9,10,.4)'; s.lineWidth = 1; for (const k of [.62, .42]) { s.beginPath(); for (let i = 0; i < L.pts.length; i += 2) { const x = cx + (L.pts[i] - cx) * k - 6 * (1 - k), y = cy + (L.pts[i + 1] - cy) * k - 6 * (1 - k); i ? s.lineTo(x, y) : s.moveTo(x, y); } s.closePath(); s.stroke(); }
+    s.strokeStyle = 'rgba(0,0,0,.5)'; s.lineWidth = 1.1; s.beginPath(); for (let k = -300; k < 300; k += 6) { s.moveTo(cx + k, cy + 20); s.lineTo(cx + k + 220, cy + 240); } s.stroke();
+    s.restore();
+    s.strokeStyle = C.ink; s.lineWidth = 1.2; s.beginPath(); for (let i = 0; i < L.pts.length; i += 4) { const x = L.pts[i], y = L.pts[i + 1]; s.moveTo(x, y); s.lineTo(x + (cx - x) * .12, y + (cy - y) * .12); } s.stroke();
+  }
+  // harbours
+  drawHQ(s, 'coal'); drawHQ(s, 'tide');
+  const c2 = chop.getContext('2d'), g3 = mulberry(21); c2.lineWidth = 1.1;
+  for (let i = 0; i < 150; i++) { const x = g3() * 512, y = g3() * 512, l = 6 + g3() * 12; c2.strokeStyle = 'rgba(233,228,212,' + (.04 + g3() * .1).toFixed(2) + ')';
+    c2.beginPath(); c2.moveTo(x, y); c2.quadraticCurveTo(x + l / 2, y - 2.5, x + l, y); c2.stroke(); }
+  const mc = mmBg.getContext('2d'); mc.imageSmoothingEnabled = true; mc.drawImage(sea, 0, 0, MM.w, MM.h);
+}
+function drawHQ(s, side) {
+  const h = HQ[side]; s.save(); s.translate(h.x, h.y);
+  if (side === 'coal') { s.save(); s.translate(6, 8); s.fillStyle = 'rgba(0,0,0,.45)'; s.fillRect(-46, -30, 92, 60); s.restore();
+    s.fillStyle = '#6d6a62'; s.fillRect(-46, -30, 92, 60); s.strokeStyle = C.ink; s.lineWidth = 2.4; s.strokeRect(-46, -30, 92, 60);
+    s.fillStyle = '#8f8c82'; s.fillRect(-40, -24, 40, 22); s.strokeRect(-40, -24, 40, 22); s.fillStyle = '#5b5850'; s.fillRect(6, -24, 32, 48); s.strokeRect(6, -24, 32, 48);
+    s.strokeStyle = '#d8b24a'; s.lineWidth = 3; s.beginPath(); s.moveTo(-30, 10); s.lineTo(10, -40); s.stroke(); s.strokeStyle = C.ink; s.lineWidth = 1; s.stroke();
+    s.fillStyle = C.coalUI; s.fillRect(-42, 6, 20, 3); s.fillRect(-42, 14, 20, 3);
+  } else { s.save(); s.translate(6, 8); circ(s, 0, 0, 44); s.fillStyle = 'rgba(0,0,0,.45)'; s.fill(); s.restore();
+    circ(s, 0, 0, 44); fillStroke(s, C.tideD, 2.4); circ(s, 0, 0, 34); fillStroke(s, C.tide, 1.4); s.strokeStyle = C.brass; s.lineWidth = 1.2; s.stroke();
+    circ(s, 0, 0, 16); fillStroke(s, C.brassD, 1.4); s.strokeStyle = C.brass; s.lineWidth = 1.4; for (let k = 0; k < 12; k++) { const a = k * .5236; s.beginPath(); s.moveTo(Math.cos(a) * 11, Math.sin(a) * 11); s.lineTo(Math.cos(a) * 18, Math.sin(a) * 18); s.stroke(); }
+    circ(s, 0, 0, 8); s.fillStyle = 'rgba(126,240,192,.7)'; s.fill(); }
+  s.restore();
+}
+
+// ---------------------------------------------------------------- render
+const cam = {x: 0, y: 0, z: 1}, keys = {};
+function clampCam() { cam.z = clamp(cam.z, Math.max(CW / W, CH / H), 1.4); cam.x = clamp(cam.x, 0, W - CW / cam.z); cam.y = clamp(cam.y, 0, H - CH / cam.z); }
+function centerOn(x, y) { cam.x = x - CW / cam.z / 2; cam.y = y - CH / cam.z / 2; clampCam(); }
+const MM = {w: 288, h: 180}; MM.x = CW - MM.w - 12; MM.y = CH - MM.h - 12;
+const mmBg = mkCanvas(MM.w, MM.h);
+function inMM(sx, sy) { return sx >= MM.x && sx <= MM.x + MM.w && sy >= MM.y && sy <= MM.y + MM.h; }
+function mmWorld(sx, sy) { return {x: (sx - MM.x) / MM.w * W, y: (sy - MM.y) / MM.h * H}; }
+const fogC = mkCanvas(VW, VH), fogX = fogC.getContext('2d'), fogImg = fogX.createImageData(VW, VH);
+let mouse = {x: 0, y: 0, down: false, sx: 0, sy: 0, drag: false};
+function draw() {
+  const c = ctx, t = S.t, tk = Math.max(1, .9 / cam.z); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#000'; c.fillRect(0, 0, CW, CH);
+  c.setTransform(cam.z, 0, 0, cam.z, -cam.x * cam.z, -cam.y * cam.z); c.lineJoin = 'round';
+  c.drawImage(sea, 0, 0);
+  const ox = (t * 8) % 512, oy = (t * 3) % 512; c.save(); c.globalAlpha = .9; for (let x = -512 + ox; x < W; x += 512) for (let y = -512 + oy; y < H; y += 512) c.drawImage(chop, x, y); c.restore();
+  // nodes
+  for (const n of S.nodes) { const col = n.owner ? SIDECOL[n.owner] : '#8a8170';
+    circ(c, n.x, n.y, 70); c.strokeStyle = n.beacon ? 'rgba(224,214,189,.3)' : 'rgba(224,214,189,.16)'; c.setLineDash([4, 6]); c.lineWidth = n.beacon ? 2 : 1.2; c.stroke(); c.setLineDash([]);
+    if (n.beacon) { const st = []; for (let k = 0; k < 8; k++) { const r = k % 2 ? 9 : 22, a = k * .785 - 1.571; st.push(n.x + Math.cos(a) * r, n.y + Math.sin(a) * r); }
+      c.save(); c.translate(3, 4); poly(c, st); c.fillStyle = 'rgba(0,0,0,.4)'; c.fill(); c.restore(); poly(c, st); fillStroke(c, '#2a2927', 2);
+      circ(c, n.x, n.y, 7); c.fillStyle = col; c.fill(); }
+    else if (n.post && (n.post.side === S.player || playerSees(n.x, n.y))) drawPost(c, n, t);
+    else { c.save(); c.translate(n.x + 3, n.y + 4); circ(c, 0, 0, 14); c.fillStyle = 'rgba(0,0,0,.4)'; c.fill(); c.restore();
+      circ(c, n.x, n.y, 14); fillStroke(c, '#2a2927', 2); circ(c, n.x, n.y, 9); c.fillStyle = col; c.fill(); }
+    if (n.prog !== (n.owner === 'coal' ? 1 : n.owner === 'tide' ? -1 : 0)) { c.beginPath(); c.arc(n.x, n.y, 19, -1.57, -1.57 + Math.abs(n.prog) * 6.283 * Math.sign(n.prog), n.prog < 0); c.strokeStyle = n.prog > 0 ? C.coalUI : C.tideUI; c.lineWidth = 3; c.stroke(); }
+    c.fillStyle = 'rgba(224,214,189,.75)'; c.font = Math.round(13 * tk) + 'px "Special Elite", monospace'; c.textAlign = 'center'; c.fillText(n.name + (n.beacon ? ' · beacon' : ''), n.x, n.y + 34 + 6 * tk); }
+  // the selected squad's lifeline (reinforcement/retreat route), orange where enemies sit on it
+  if (S.route) { const r = S.route; for (let i = 0; i < r.pts.length - 1; i++) { const a = r.pts[i], b = r.pts[i + 1];
+      c.strokeStyle = a[2] ? 'rgba(238,106,42,.9)' : 'rgba(224,214,189,.45)'; c.lineWidth = a[2] ? 2.4 : 1.4; c.setLineDash([7, 6]); c.lineDashOffset = -t * 20; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); } c.setLineDash([]); }
+  for (const sq of S.sel) if (sq.path) { c.strokeStyle = sq.amove ? 'rgba(238,106,42,.6)' : 'rgba(184,200,210,.5)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(sq.x, sq.y); for (let i = sq.pi; i < sq.path.length; i++) c.lineTo(sq.path[i][0], sq.path[i][1]); c.stroke();
+    const e = sq.path[sq.path.length - 1]; circ(c, e[0], e[1], 5); c.stroke(); }
+  // wakes and wrecks
+  for (const p of S.parts) { const f = p.life / p.max; if (!playerSees(p.x, p.y)) continue;
+    if (p.k === 'foamdot') { c.fillStyle = 'rgba(233,228,212,' + (.5 * f).toFixed(2) + ')'; const w = p.w || 1.4; c.fillRect(p.x - w / 2, p.y - w / 2, w, w); }
+    else if (p.k === 'eddy') { c.strokeStyle = p.glow ? 'rgba(126,240,192,' + (.6 * f).toFixed(2) + ')' : 'rgba(233,228,212,' + (.5 * f).toFixed(2) + ')'; c.lineWidth = 1; const a0 = (p.max - p.life) * p.spin * 2.2; c.beginPath(); c.arc(p.x, p.y, p.r * (1 + (1 - f) * 1.5), a0, a0 + 3.6); c.stroke(); }
+    else if (p.k === 'wreck') { c.save(); c.translate(p.x, p.y); c.rotate(p.a + (1 - f) * .3); c.globalAlpha = Math.min(1, f * 2) * .8; const L = p.def ? p.def.r * 1.8 : 10;
+      c.fillStyle = '#1c1b19'; c.beginPath(); c.ellipse(0, 0, L, L * .3, 0, 0, 6.29); c.fill(); c.strokeStyle = C.ink; c.lineWidth = 1; c.stroke();
+      if (f > .4) { circ(c, (Math.random() - .5) * L, (Math.random() - .5) * 4, 2 + Math.random() * 2); c.fillStyle = Math.random() < .5 ? C.fire : '#ffe9b0'; c.fill(); } c.restore(); } }
+  // units
+  for (const sq of S.squads) { const own = sq.side === S.player;
+    for (const m of sq.members) { if (!own && !playerSees(m.x, m.y)) continue;
+      c.save(); c.translate(m.x, m.y); c.rotate(m.a); c.scale(sq.def.scale, sq.def.scale); sq.def.draw(c, t, m); c.restore(); } }
+  for (const b of S.boats) { if (b.delay > 0) continue; if (b.side !== S.player && !playerSees(b.x, b.y)) continue; c.save(); c.translate(b.x, b.y); c.rotate(b.a); dTug(c, b.side, b.repair); c.restore(); }
+  // shots and effects
+  for (const s of S.shots) { if (!playerSees(s.x, s.y) && !playerSees(s.x0, s.y0)) continue;
+    if (s.arc) { const z = s.z || 0; c.fillStyle = 'rgba(0,0,0,.3)'; circ(c, s.x, s.y, 2.5); c.fill(); circ(c, s.x - z * .3, s.y - z, 3 + z * .02); c.fillStyle = s.side === 'tide' ? C.glow : '#ffe9b0'; c.fill(); c.strokeStyle = C.ink; c.lineWidth = .8; c.stroke(); }
+    else { const sp = Math.hypot(s.vx, s.vy), ux = s.vx / sp, uy = s.vy / sp, L = Math.min(s.tail, dist(s.x, s.y, s.x0, s.y0));
+      const g = c.createLinearGradient(s.x, s.y, s.x - ux * L, s.y - uy * L); g.addColorStop(0, s.missile ? 'rgba(233,228,212,.9)' : 'rgba(255,233,176,1)'); g.addColorStop(1, 'rgba(255,233,176,0)');
+      c.strokeStyle = g; c.lineWidth = s.w; c.lineCap = 'round'; c.beginPath(); c.moveTo(s.x, s.y); c.lineTo(s.x - ux * L, s.y - uy * L); c.stroke(); c.lineCap = 'butt'; } }
+  for (const p of S.parts) { const f = p.life / p.max; if (!playerSees(p.x, p.y)) continue;
+    if (p.k === 'flash') { c.save(); c.translate(p.x, p.y); c.rotate(p.a); c.fillStyle = 'rgba(255,233,176,' + f.toFixed(2) + ')'; poly(c, [0, -2 * p.s, 9 * p.s, 0, 0, 2 * p.s]); c.fill(); c.restore(); }
+    else if (p.k === 'spark') { c.fillStyle = f > .5 ? '#ffe9b0' : C.fire; c.fillRect(p.x - 1, p.y - 1, 2, 2); }
+    else if (p.k === 'drop') { c.fillStyle = 'rgba(233,228,212,' + (.7 * f).toFixed(2) + ')'; c.fillRect(p.x - 1, p.y - 1, 2, 2); }
+    else if (p.k === 'foam') { circ(c, p.x, p.y, p.r * (1.6 - f * .6)); c.fillStyle = 'rgba(233,228,212,' + (.35 * f).toFixed(2) + ')'; c.fill(); }
+    else if (p.k === 'ring') { circ(c, p.x, p.y, p.r + (1 - f) * 22); c.strokeStyle = 'rgba(233,228,212,' + (.5 * f).toFixed(2) + ')'; c.lineWidth = 1.4; c.stroke(); }
+    else if (p.k === 'smoke') { circ(c, p.x, p.y, p.r * (2 - f)); c.fillStyle = 'rgba(40,40,40,' + (.4 * f).toFixed(2) + ')'; c.fill(); }
+    else if (p.k === 'fireball') { circ(c, p.x, p.y, 9 * (1.3 - f)); c.fillStyle = 'rgba(238,106,42,' + f.toFixed(2) + ')'; c.fill(); } }
+  // fog: a low-res mask, smoothed when scaled up
+  if (P.fog >= .5) { const v = vis[S.player]; for (let k = 0; k < VW * VH; k++) { const q = k * 4; fogImg.data[q] = 6; fogImg.data[q + 1] = 10; fogImg.data[q + 2] = 12; fogImg.data[q + 3] = v[k] ? 0 : 150; }
+    fogX.putImageData(fogImg, 0, 0); c.imageSmoothingEnabled = true; c.drawImage(fogC, 0, 0, VW * VG, VH * VG); }
+  // selection, health and suppression
+  for (const sq of S.squads) { const own = sq.side === S.player; if (!own && !playerSees(sq.x, sq.y)) continue; if (!sq.members.length) continue;
+    let cx = 0, cy = 0; for (const m of sq.members) { cx += m.x; cy += m.y; } cx /= sq.members.length; cy /= sq.members.length;
+    if (showRanges && S.sel.has(sq)) { circ(c, cx, cy, sq.def.range); c.strokeStyle = 'rgba(238,106,42,.35)'; c.lineWidth = 1.5 / cam.z; c.stroke();
+      if (sq.def.minr) { circ(c, cx, cy, sq.def.minr); c.setLineDash([2, 6]); c.stroke(); c.setLineDash([]); }
+      circ(c, cx, cy, sq.def.sight); c.strokeStyle = 'rgba(184,200,210,.3)'; c.setLineDash([6, 8]); c.stroke(); c.setLineDash([]); }
+    if (S.sel.has(sq)) for (const m of sq.members) { circ(c, m.x, m.y, sq.def.r + 6); c.strokeStyle = 'rgba(184,200,210,.85)'; c.lineWidth = 1.4; c.stroke(); }
+    const frac = squadHP(sq) / (sq.def.hp * sq.def.n), bw = 34, by = cy - sq.def.r - 22;
+    c.fillStyle = 'rgba(9,10,10,.8)'; c.fillRect(cx - bw / 2 - 1, by - 1, bw + 2, 6); c.fillStyle = SIDECOL[sq.side]; c.fillRect(cx - bw / 2, by, bw * frac, 4);
+    for (let i = 0; i < sq.def.n; i++) { c.fillStyle = i < sq.members.length ? SIDECOL[sq.side] : 'rgba(224,214,189,.2)'; c.fillRect(cx - bw / 2 + i * 6, by - 6, 4, 3); }
+    if (sq.sup > .05) { c.fillStyle = C.fire; c.fillRect(cx - bw / 2, by + 6, bw * Math.min(1, sq.sup / 1.2), 2); }
+    if (sq.sup >= 1 && !sq.retreat) { c.fillStyle = C.fire; c.font = Math.round(12 * tk) + 'px "Special Elite", monospace'; c.textAlign = 'center'; c.fillText('PINNED', cx, by - 9); }
+    if (sq.retreat) { c.fillStyle = 'rgba(224,214,189,.8)'; c.font = Math.round(11 * tk) + 'px "Courier Prime", monospace'; c.textAlign = 'center'; c.fillText('retreating', cx, by - 9); } }
+  if (mouse.drag) { c.strokeStyle = 'rgba(184,200,210,.8)'; c.lineWidth = 1; c.setLineDash([4, 3]); c.strokeRect(mouse.sx, mouse.sy, mouse.x - mouse.sx, mouse.y - mouse.sy); c.setLineDash([]); }
+  if (S.placing) { const tn = postTarget(mouse.x, mouse.y), pulse = .5 + .5 * Math.sin(performance.now() / 200);
+    for (const n of S.nodes) if (postOK(S.player, n)) { circ(c, n.x, n.y, 30 + pulse * 4); c.strokeStyle = n === tn ? C.bone : 'rgba(224,214,189,.5)'; c.lineWidth = n === tn ? 3 : 1.6; c.stroke(); }
+    const gx = tn ? tn.x : mouse.x, gy = tn ? tn.y : mouse.y; c.save(); c.globalAlpha = .6; drawPost(c, {x: gx, y: gy, post: {side: S.player, built: 1, hp: POST.hp}}, 0); c.restore();
+    if (!tn) { c.strokeStyle = C.fire; c.lineWidth = 2.5; c.beginPath(); c.moveTo(gx - 12, gy - 12); c.lineTo(gx + 12, gy + 12); c.moveTo(gx + 12, gy - 12); c.lineTo(gx - 12, gy + 12); c.stroke(); }
+    c.fillStyle = 'rgba(224,214,189,.9)'; c.font = Math.round(15 * tk) + 'px "Special Elite", monospace'; c.textAlign = 'center';
+    c.fillText(tn ? 'Post at ' + tn.name + ' (' + POST.cost + ')' : 'Pick a node you hold · Esc to cancel', gx, gy - 36 * tk); }
+  if (S.moveMode) { c.fillStyle = 'rgba(224,214,189,.85)'; c.font = '16px "Special Elite", monospace'; c.textAlign = 'center'; c.fillText(S.moveMode === 'attack' ? 'Click to attack-move' : 'Click where to move', mouse.x, mouse.y - 14); }
+  // screen space: minimap, then the pause or victory card
+  c.setTransform(1, 0, 0, 1, 0, 0); drawMinimap(c);
+  if (S.spectate && !S.over) { c.fillStyle = 'rgba(224,214,189,.85)'; c.font = '22px "Special Elite", monospace'; c.textAlign = 'center'; c.fillText('Watching AI vs AI', CW / 2, CH - 24); }
+  if (S.paused || S.over) { c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, 0, CW, CH); c.fillStyle = C.bone; c.textAlign = 'center'; c.font = '48px "Special Elite", monospace';
+    c.fillText(S.over ? (S.over === 'coal' ? 'Coalition victory' : 'Tidecaller victory') : 'Paused', CW / 2, CH / 2 - 10);
+    c.font = '20px "Courier Prime", monospace'; const st = S.stats;
+    c.fillText(S.over ? 'Reinforcement boats sunk: yours ' + st[S.player].sunk + ' of ' + st[S.player].sent + ', theirs ' + st[ENEMY[S.player]].sunk + ' of ' + st[ENEMY[S.player]].sent + '.  N for a new game.' : 'No orders while paused. Space to resume.', CW / 2, CH / 2 + 28); }
+}
+function drawPost(c, n, t) { const po = n.post, k = po.built >= 1 ? 1 : .55;
+  c.save(); c.translate(n.x, n.y); c.globalAlpha = k;
+  if (po.side === 'coal') { c.save(); c.translate(4, 5); c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(-17, -17, 34, 34); c.restore();
+    c.fillStyle = '#6d6a62'; c.fillRect(-17, -17, 34, 34); c.strokeStyle = C.ink; c.lineWidth = 2; c.strokeRect(-17, -17, 34, 34);
+    c.fillStyle = '#8f8c82'; c.fillRect(-11, -11, 14, 14); c.strokeRect(-11, -11, 14, 14); circ(c, 7, 7, 5); fillStroke(c, C.steel, 1.2);
+    if (po.built >= 1) { c.save(); c.translate(-4, -4); c.rotate(t * 2); c.fillStyle = C.ink; c.fillRect(-8, -1, 16, 2); c.restore(); }
+    c.fillStyle = C.coalUI; c.fillRect(-15, 12, 12, 3); }
+  else { c.save(); c.translate(4, 5); circ(c, 0, 0, 19); c.fillStyle = 'rgba(0,0,0,.45)'; c.fill(); c.restore();
+    circ(c, 0, 0, 19); fillStroke(c, C.tideD, 2); circ(c, 0, 0, 13); fillStroke(c, C.brassD, 1.4);
+    c.strokeStyle = C.brass; c.lineWidth = 1.2; for (let q = 0; q < 8; q++) { const a = q * .785 + (po.built >= 1 ? t * .4 : 0); c.beginPath(); c.moveTo(Math.cos(a) * 8, Math.sin(a) * 8); c.lineTo(Math.cos(a) * 15, Math.sin(a) * 15); c.stroke(); }
+    circ(c, 0, 0, 5); c.fillStyle = 'rgba(126,240,192,.75)'; c.fill(); }
+  c.globalAlpha = 1;
+  if (po.built < 1) { c.beginPath(); c.arc(0, 0, 25, -1.571, -1.571 + po.built * 6.283); c.strokeStyle = SIDECOL[po.side]; c.lineWidth = 3; c.stroke();
+    c.setLineDash([3, 4]); circ(c, 0, 0, 25); c.strokeStyle = 'rgba(224,214,189,.35)'; c.lineWidth = 1; c.stroke(); c.setLineDash([]); }
+  if (po.hp < POST.hp * .99 && po.built >= 1) { c.fillStyle = 'rgba(9,10,10,.8)'; c.fillRect(-18, -30, 36, 5); c.fillStyle = C.fire; c.fillRect(-17, -29, 34 * po.hp / POST.hp, 3); }
+  c.restore(); }
+function drawMinimap(c) {
+  c.fillStyle = 'rgba(9,10,10,.9)'; c.fillRect(MM.x - 4, MM.y - 4, MM.w + 8, MM.h + 8); c.drawImage(mmBg, MM.x, MM.y);
+  if (P.fog >= .5) { c.imageSmoothingEnabled = true; c.drawImage(fogC, MM.x, MM.y, VW * VG / W * MM.w, VH * VG / H * MM.h); }
+  const sx = MM.w / W, sy = MM.h / H;
+  for (const n of S.nodes) { c.fillStyle = n.owner ? SIDECOL[n.owner] : '#8a8170'; const x = MM.x + n.x * sx, y = MM.y + n.y * sy;
+    if (n.beacon) { poly(c, [x, y - 6, x + 6, y, x, y + 6, x - 6, y]); c.fill(); c.strokeStyle = C.ink; c.lineWidth = 1; c.stroke(); } else { c.fillRect(x - 3, y - 3, 6, 6); if (n.post && (n.post.side === S.player || playerSees(n.x, n.y))) { c.strokeStyle = C.bone; c.lineWidth = 1; c.strokeRect(x - 4.5, y - 4.5, 9, 9); } } }
+  for (const sq of S.squads) { if (sq.side !== S.player && !playerSees(sq.x, sq.y)) continue; c.fillStyle = SIDECOL[sq.side];
+    for (const m of sq.members) c.fillRect(MM.x + m.x * sx - 1.5, MM.y + m.y * sy - 1.5, 3, 3); }
+  for (const b of S.boats) if (b.delay <= 0 && (b.side === S.player || playerSees(b.x, b.y))) { c.fillStyle = SIDECOL[b.side]; c.fillRect(MM.x + b.x * sx - 1, MM.y + b.y * sy - 1, 2, 2); }
+  c.strokeStyle = C.bone; c.lineWidth = 1.5; c.strokeRect(MM.x + cam.x * sx, MM.y + cam.y * sy, CW / cam.z * sx, CH / cam.z * sy);
+  c.strokeStyle = '#3a332b'; c.lineWidth = 1; c.strokeRect(MM.x - 4, MM.y - 4, MM.w + 8, MM.h + 8); }
+
+// ---------------------------------------------------------------- the lifeline: route from harbour to the selected squad, checked for enemies
+function updateRoute() {
+  const sq = [...S.sel][0]; if (!sq) { S.route = null; return; }
+  const h = HQ[sq.side], p = findPath('all', h.x, h.y, sq.x, sq.y); if (!p) { S.route = null; return; }
+  const pts = []; let contested = false;
+  for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1], n = Math.max(1, Math.ceil(dist(a[0], a[1], b[0], b[1]) / 30));
+    for (let s = 0; s < n; s++) { const x = lerp(a[0], b[0], s / n), y = lerp(a[1], b[1], s / n); let hot = false;
+      for (const e of S.squads) if (e.side !== sq.side) for (const m of e.members) if (playerSees(m.x, m.y) && dist(m.x, m.y, x, y) < Math.max(140, e.def.range * .8)) { hot = true; break; }
+      if (hot) contested = true; pts.push([x, y, hot]); } }
+  pts.push([p[p.length - 1][0], p[p.length - 1][1], false]);
+  S.route = {pts, contested};
+}
+
+// ---------------------------------------------------------------- HUD
+const $ = id => document.getElementById(id);
+const buildEl = $('build'), selEl = $('sel'), logEl = $('log');
+function renderBuild() {
+  buildEl.innerHTML = TYPES[S.player].map((d, i) => '<button type="button" data-b="' + i + '">' + (i + 1) + ' · ' + d.name + '<small>' + d.cost + '</small></button>').join('') +
+    '<button type="button" data-b="post" title="Click, then click a node you hold. Or drag onto it.">5 · Post<small>' + POST.cost + '</small></button>';
+}
+buildEl.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || S.paused || S.over || S.spectate) return; if (b.dataset.b === 'post') return; build(S.player, TYPES[S.player][+b.dataset.b]); });
+// the post button: press to start placing (click a node after, or let go over one to drag and drop)
+buildEl.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b || b.dataset.b !== 'post' || b.disabled || S.paused || S.over || S.spectate) return; S.placing = S.placing ? false : 'drag'; S.moveMode = false; });
+// fleet sidebar: every squad and post under your command, with health
+const fleetEl = $('fleet'), fleetTab = $('fleetTab'); let fleetOpen = true, fleetKey = '', lastRow = {id: 0, t: 0};
+function setFleet(open) { fleetOpen = open; fleetEl.hidden = !open; fleetTab.hidden = open; fleetKey = ''; }
+function renderFleet() {
+  if (!fleetOpen) return;
+  const mine = S.squads.filter(q => q.side === S.player), posts = S.nodes.filter(n => n.post && n.post.side === S.player);
+  const key = mine.map(q => q.id + ':' + q.members.length + ':' + Math.round(squadHP(q) / (q.def.hp * q.def.n) * 40) + ':' + (q.sup >= 1 ? 2 : q.sup > .3 ? 1 : 0) + (q.retreat ? 'r' : '') + inbound(q) + (S.sel.has(q) ? 's' : '')).join() +
+    '|' + posts.map(n => n.name + Math.round(n.post.hp / 10) + Math.floor(n.post.built * 10)).join();
+  if (key === fleetKey) return; fleetKey = key;
+  const bar = f => '<i class="hb"><s style="width:' + Math.round(f * 100) + '%;background:' + (f > .6 ? SIDECOL[S.player] : f > .3 ? '#c89a3a' : C.fire) + '"></s></i>';
+  let h = '<div class="fh"><b>Fleet</b><span>' + mine.length + ' squad' + (mine.length === 1 ? '' : 's') + '</span><button type="button" data-x="hide">Hide ‹</button></div>';
+  for (const q of mine) { const f = squadHP(q) / (q.def.hp * q.def.n), st = [], ib = inbound(q);
+    if (q.retreat) st.push('retreating'); else if (q.sup >= 1) st.push('PINNED'); else if (q.sup > .3) st.push('suppressed');
+    if (ib) st.push(ib + ' boat' + (ib > 1 ? 's' : '') + ' coming');
+    h += '<div class="fr' + (S.sel.has(q) ? ' on' : '') + '" data-id="' + q.id + '"><span class="nm">' + q.def.name + '</span><span class="pips">' + '●'.repeat(q.members.length) + '○'.repeat(q.def.n - q.members.length) + '</span>' + bar(f) +
+      (st.length ? '<span class="st' + (q.sup >= 1 && !q.retreat ? '' : ' ok') + '">' + st.join(' · ') + '</span>' : '') + '</div>'; }
+  if (!mine.length) h += '<div style="color:var(--soft)">No ships. Build some (1 to 4).</div>';
+  if (posts.length) { h += '<h3>Posts</h3>'; for (const n of posts) h += '<div class="fr" data-node="' + S.nodes.indexOf(n) + '"><span class="nm">' + n.name + '</span><span class="pips">' + (n.post.built < 1 ? Math.floor(n.post.built * 100) + '%' : '') + '</span>' + bar(n.post.hp / POST.hp) + '</div>'; }
+  fleetEl.innerHTML = h;
+}
+fleetEl.addEventListener('pointerdown', e => {
+  if (e.target.closest('[data-x]')) { setFleet(false); return; }
+  const row = e.target.closest('.fr'); if (!row) return;
+  if (row.dataset.node) { const n = S.nodes[+row.dataset.node]; centerOn(n.x, n.y); return; }
+  const sq = S.squads.find(q => q.id === +row.dataset.id); if (!sq) return;
+  const now = performance.now(); if (lastRow.id === sq.id && now - lastRow.t < 400) centerOn(sq.x, sq.y); lastRow = {id: sq.id, t: now};
+  if (!e.shiftKey) S.sel.clear(); if (e.shiftKey && S.sel.has(sq)) S.sel.delete(sq); else S.sel.add(sq); selKey = ''; fleetKey = ''; S.routeT = 0; });
+fleetTab.addEventListener('click', () => setFleet(true));
+// event log: new messages show for 6 s then clear; L or the Log button opens the full history
+let logOpen = false, logKey = '';
+function renderLog() { const show = logOpen ? S.log : S.log.filter(l => S.t - l.t < 6), key = logOpen + '|' + show.length + '|' + S.log.length;
+  if (key === logKey) return; logKey = key; logEl.hidden = !show.length;
+  logEl.innerHTML = show.map(l => '<div class="' + l.cls + '">' + fmt(l.t) + '  ' + l.text + '</div>').join(''); }
+function toggleLog() { logOpen = !logOpen; logKey = ''; $('bLog').setAttribute('aria-pressed', String(logOpen)); }
+$('bLog').addEventListener('click', toggleLog);
+let showRanges = false; function toggleRanges() { showRanges = !showRanges; $('bRng').setAttribute('aria-pressed', String(showRanges)); }
+$('bRng').addEventListener('click', toggleRanges);
+let selKey = '';
+function renderSel() {
+  const arr = [...S.sel];
+  if (!arr.length) { if (selKey !== 'none') { selKey = 'none'; selEl.innerHTML = '<div class="nm">No squad selected</div><div style="color:var(--soft)">Click one of your squads. Right-click to move it.</div>'; } return; }
+  const sq = arr[0], cost = reinforceCost(sq), ib = inbound(sq), r = S.route;
+  const pn = canPost(sq), bn = nodeAt(sq), bp = bn && bn.post && bn.post.side === sq.side && bn.post.built < 1 ? Math.floor(bn.post.built * 10) : -1;
+  const key = (pn ? 'P' : '') + bp + '|' + arr.length + '|' + sq.id + '|' + sq.members.length + '|' + Math.round(squadHP(sq) / 10) + '|' + cost + '|' + ib + '|' + (r && r.contested) + '|' + (sq.sup >= 1 ? 2 : sq.sup > .3 ? 1 : 0) + '|' + sq.retreat + '|' + Math.floor(S.req[S.player] / 20);
+  if (key === selKey) return; selKey = key;
+  const chips = [];
+  chips.push('<span class="chip">' + sq.members.length + '/' + sq.def.n + ' ships</span>');
+  if (sq.sup >= 1) chips.push('<span class="chip bad">Pinned</span>'); else if (sq.sup > .3) chips.push('<span class="chip bad">Suppressed</span>');
+  if (ib) chips.push('<span class="chip">' + ib + ' boat' + (ib > 1 ? 's' : '') + ' on the way</span>');
+  if (bp >= 0) chips.push('<span class="chip">Building post ' + bp * 10 + '%</span>');
+  chips.push(r && r.contested ? '<span class="chip bad">Lifeline contested</span>' : '<span class="chip">Lifeline clear</span>');
+  selEl.innerHTML = '<div class="nm">' + (arr.length > 1 ? arr.length + ' squads · ' : '') + sq.def.name + '</div><div class="row">' + chips.join('') + '</div><div class="row">' +
+    '<button type="button" data-a="f"' + (!cost || ib || S.req[S.player] < cost ? ' disabled' : '') + '>F · ' + (sq.members.length < sq.def.n ? 'Reinforce' : 'Repair') + (cost ? ' (' + cost + ')' : '') + '</button>' +
+    '<button type="button" data-a="r">R · Retreat</button></div>';
+}
+selEl.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || S.paused || S.over || S.spectate) return; for (const sq of S.sel) b.dataset.a === 'f' ? orderReinforce(sq) : b.dataset.a === 'b' ? orderPost(sq) : orderRetreat(sq); selKey = ''; });
+function renderTop() {
+  $('req').textContent = Math.floor(S.req[S.player]); $('inc').textContent = '+' + income(S.player).toFixed(1) + '/s';
+  $('bcn').textContent = 'Beacons ' + beacons(S.player) + ' : ' + beacons(ENEMY[S.player]);
+  $('tkC').style.width = (S.tickets.coal / 4) + '%'; $('tkT').style.width = (S.tickets.tide / 4) + '%'; $('tkCn').textContent = Math.ceil(S.tickets.coal); $('tkTn').textContent = Math.ceil(S.tickets.tide);
+  $('clk').textContent = fmt(S.t);
+  if (buildEl.querySelectorAll) for (const b of buildEl.querySelectorAll('button')) b.disabled = S.spectate || S.req[S.player] < (b.dataset.b === 'post' ? POST.cost : TYPES[S.player][+b.dataset.b].cost);
+}
+
+// ---------------------------------------------------------------- input
+function toScreen(e) { const r = cv.getBoundingClientRect(); return {x: (e.clientX - r.left) / r.width * CW, y: (e.clientY - r.top) / r.height * CH}; }
+function toWorld(e) { const q = toScreen(e); return {x: cam.x + q.x / cam.z, y: cam.y + q.y / cam.z}; }
+let mmDrag = false;
+cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(), k = CW / r.width;
+  if (e.ctrlKey) { const q = toScreen(e), wx = cam.x + q.x / cam.z, wy = cam.y + q.y / cam.z; cam.z *= Math.exp(-e.deltaY * .01); clampCam(); cam.x = wx - q.x / cam.z; cam.y = wy - q.y / cam.z; clampCam(); }
+  else { cam.x += e.deltaX * k / cam.z; cam.y += e.deltaY * k / cam.z; clampCam(); } }, {passive: false});
+function squadAt(x, y) { let best = null, bd = 1e9; for (const sq of S.squads) if (sq.side === S.player) for (const m of sq.members) { const d = dist(m.x, m.y, x, y); if (d < sq.def.r + 10 && d < bd) { bd = d; best = sq; } } return best; }
+function commandMove(x, y, am) { if (S.paused || S.over || S.spectate) return; const arr = [...S.sel]; arr.forEach((sq, i) => { const a = i / Math.max(1, arr.length) * 6.283, r = arr.length > 1 ? 34 : 0; orderMove(sq, x + Math.cos(a) * r, y + Math.sin(a) * r, am); }); }
+cv.addEventListener('pointerdown', e => { const p = toWorld(e), q = toScreen(e); cv.focus({preventScroll: true});
+  if (e.button === 2) return;
+  if (inMM(q.x, q.y)) { mmDrag = true; const w = mmWorld(q.x, q.y); centerOn(w.x, w.y); cv.setPointerCapture(e.pointerId); return; }
+  if (S.placing) { dropPost(p.x, p.y, e.shiftKey); return; }
+  if (S.moveMode) { const am = S.moveMode === 'attack'; S.moveMode = false; commandMove(p.x, p.y, am); return; }
+  mouse.down = true; mouse.sx = p.x; mouse.sy = p.y; mouse.x = p.x; mouse.y = p.y; mouse.drag = false; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (mmDrag) { const q = toScreen(e), w = mmWorld(clamp(q.x, MM.x, MM.x + MM.w), clamp(q.y, MM.y, MM.y + MM.h)); centerOn(w.x, w.y); return; } const p = toWorld(e); mouse.x = p.x; mouse.y = p.y; if (mouse.down && dist(p.x, p.y, mouse.sx, mouse.sy) > 8) mouse.drag = true; });
+cv.addEventListener('pointerup', e => { if (mmDrag) { mmDrag = false; return; }
+  if (S.placing === 'drag' && !mouse.down) { const p = toWorld(e); dropPost(p.x, p.y, false); return; } // dropped from the build bar
+  if (e.button === 2 || !mouse.down) return; mouse.down = false; const p = toWorld(e);
+  if (!e.shiftKey) S.sel.clear();
+  if (mouse.drag) { const x0 = Math.min(p.x, mouse.sx), x1 = Math.max(p.x, mouse.sx), y0 = Math.min(p.y, mouse.sy), y1 = Math.max(p.y, mouse.sy);
+    for (const sq of S.squads) if (sq.side === S.player && sq.members.some(m => m.x >= x0 && m.x <= x1 && m.y >= y0 && m.y <= y1)) S.sel.add(sq); }
+  else { const sq = squadAt(p.x, p.y); if (sq) S.sel.add(sq); }
+  mouse.drag = false; selKey = ''; S.routeT = 0; });
+cv.addEventListener('contextmenu', e => { e.preventDefault(); if (S.placing) { S.placing = false; return; } const q = toScreen(e), p = inMM(q.x, q.y) ? mmWorld(q.x, q.y) : toWorld(e); S.moveMode = false; commandMove(p.x, p.y, e.altKey); });
+addEventListener('keydown', e => {
+  if (e.target && (e.target.tagName === 'INPUT')) return;
+  if (e.key.startsWith('Arrow')) { e.preventDefault(); keys[e.key] = true; return; }
+  if (e.key === '=' || e.key === '+' || e.key === '-') { const z0 = cam.z, cx = cam.x + CW / z0 / 2, cy = cam.y + CH / z0 / 2; cam.z *= e.key === '-' ? .85 : 1.18; clampCam(); centerOn(cx, cy); return; }
+  if (e.key === 'l' || e.key === 'L') { toggleLog(); return; }
+  if (e.key === 'g' || e.key === 'G') { toggleRanges(); return; }
+  if (e.key === 'Tab') { e.preventDefault(); setFleet(!fleetOpen); return; }
+  if (e.code === 'Space') { e.preventDefault(); if (!S.over) S.paused = !S.paused; return; }
+  if (e.key === 'n' || e.key === 'N') { newGame(); renderBuild(); selKey = ''; return; }
+  if (S.paused || S.over || S.spectate) return;
+  if (e.key === 'f' || e.key === 'F') { for (const sq of S.sel) orderReinforce(sq); selKey = ''; }
+  else if (e.key === 'r' || e.key === 'R') { for (const sq of S.sel) orderRetreat(sq); }
+  else if (e.key === 'b' || e.key === 'B' || e.key === '5') { if (S.req[S.player] >= POST.cost) { S.placing = true; S.moveMode = false; } }
+  else if (e.key === 'm' || e.key === 'M') { if (S.sel.size) S.moveMode = 'move'; }
+  else if (e.key === 'a' || e.key === 'A') { if (S.sel.size) S.moveMode = 'attack'; }
+  else if (e.key === 'Escape') { if (S.placing) { S.placing = false; return; } S.moveMode = false; S.sel.clear(); selKey = ''; }
+  else if (e.key >= '1' && e.key <= '4') { build(S.player, TYPES[S.player][+e.key - 1]); }
+});
+
+addEventListener('keyup', e => { delete keys[e.key]; });
+addEventListener('pointerup', e => { if (S.placing === 'drag' && e.target !== cv && !e.target.closest('#build')) S.placing = false; });
+addEventListener('blur', () => { for (const k in keys) delete keys[k]; });
+
+// ---------------------------------------------------------------- dials
+const tune = $('tune');
+tune.innerHTML = DIALS.map(d => '<label for="d_' + d[0] + '">' + d[1] + '</label><input id="d_' + d[0] + '" type="range" min="' + d[2] + '" max="' + d[3] + '" step="' + d[4] + '" value="' + P[d[0]] + '"><output id="o_' + d[0] + '">' + P[d[0]] + '</output>').join('');
+for (const d of DIALS) { const inp = $('d_' + d[0]); inp.addEventListener('input', () => { P[d[0]] = +inp.value; $('o_' + d[0]).textContent = inp.value; }); }
+function syncDials() { for (const d of DIALS) { $('d_' + d[0]).value = P[d[0]]; $('o_' + d[0]).textContent = P[d[0]]; } }
+$('bCopy').addEventListener('click', () => { try { navigator.clipboard.writeText(JSON.stringify(P)); $('bCopy').textContent = 'Copied'; setTimeout(() => { $('bCopy').textContent = 'Copy settings'; }, 1200); } catch (e) { /* clipboard refused */ } });
+$('bReset').addEventListener('click', () => { Object.assign(P, DEF); syncDials(); });
+let fogBefore = 1;
+$('bWatch').addEventListener('click', () => { S.spectate = !S.spectate; $('bWatch').textContent = S.spectate ? 'Stop watching' : 'Watch AI vs AI';
+  if (S.spectate) { fogBefore = P.fog; P.fog = 0; } else P.fog = fogBefore; syncDials(); newGame(); renderBuild(); selKey = '';
+  if (S.spectate) { cam.z = 0; clampCam(); centerOn(W / 2, H / 2); logMsg('Watching AI vs AI. Fog is off. Use the Game speed dial to speed it up.', ''); } });
+$('bSide').addEventListener('click', () => { S.player = S.player === 'coal' ? 'tide' : 'coal'; $('bSide').textContent = 'Play as ' + (S.player === 'coal' ? 'Tidecallers' : 'Coalition'); newGame(); renderBuild(); selKey = ''; });
+
+// ---------------------------------------------------------------- loop
+let last = 0, acc = 0;
+function frame(now) {
+  const real = Math.min(.1, last ? (now - last) / 1000 : DT); last = now;
+  if (!S.paused) { acc += real * P.speed; let n = 0; while (acc >= DT && n < 12) { step(DT); acc -= DT; n++; } if (n === 12) acc = 0; }
+  S.routeT -= real; if (S.routeT <= 0) { S.routeT = .4; updateRoute(); }
+  const pan = 900 * real / cam.z; if (keys.ArrowLeft) cam.x -= pan; if (keys.ArrowRight) cam.x += pan; if (keys.ArrowUp) cam.y -= pan; if (keys.ArrowDown) cam.y += pan; clampCam();
+  draw(); renderTop(); renderSel(); renderFleet(); renderLog();
+  requestAnimationFrame(frame);
+}
+buildSea(); DEEP_OK = NODE_POS.map(q => !!findPath('deep', HQ.coal.x, HQ.coal.y, q[0], q[1])); S = null; newGame(); renderBuild();
+requestAnimationFrame(frame);
+window.__T = {S: () => S, step, newGame, findPath, terr, HQ, NODE_POS, passXY, P, think, orderMove, orderPost, income, beacons, cam, DEEP_OK: () => DEEP_OK, build: (side, i) => build(side, TYPES[side][i])};
+})();
+</script>
+</body>
+</html>
