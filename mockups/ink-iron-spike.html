@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ink and Iron art spike</title>
+<meta name="claude:search" content="An animated art test for a naval real-time strategy game, drawn in a dark ink-and-iron style. A carrier launches jets, destroyers fire bursts and rocket salvos at a living sea monster, and a sail ironclad fires arcing broadsides, with rain, wakes, splashes and sparks. Click units to see their portrait; a minimap sits in the corner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion: a game's look test, tense and industrial
+   IDEA   a war-room screen inked like a woodcut, lit by fire and lightning
+   PICTURE the live battle canvas, with portrait and minimap built into its frame
+   COLOUR iron black ground, storm teal sea, bone highlights, fire orange accent, brass edges
+   TYPE   Special Elite for names and numbers, Courier Prime for text
+   LAYOUT canvas first at full width, the notebook (what to look at, dials) below in two columns */
+:root{color-scheme:dark;--bg:#0b0c0c;--panel:#121414;--ink:#e0d6bd;--soft:#9c937d;--rule:#2a2622;--brass:#8a6a3a;--fire:#ee6a2a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Courier Prime","Courier New",monospace;overflow-x:clip}
+.sheet{max-width:1320px;margin:0 auto;padding:20px max(16px,3vw) 48px}
+h1{font:400 clamp(28px,4vw,42px)/1.05 "Special Elite",monospace;margin:0 0 6px;letter-spacing:-.01em}
+.brief{color:var(--soft);margin:0 0 16px;max-width:70ch}
+.frame{position:relative;aspect-ratio:16/10;background:#000;border:1px solid var(--rule);box-shadow:inset 0 0 0 1px #000,0 0 0 1px #000}
+.frame canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+.hud{position:absolute;background:rgba(9,10,10,.86);border:1px solid #2f2a24;box-shadow:inset 0 0 0 1px rgba(138,106,58,.35)}
+.top{left:1.2%;right:1.2%;top:1.6%;display:flex;align-items:center;gap:clamp(8px,2vw,28px);padding:4px 14px;font-size:clamp(11px,1.1vw,15px)}
+.top b{font:400 clamp(14px,1.6vw,22px) "Special Elite",monospace;color:var(--ink)}
+.top .mid{flex:1;display:flex;justify-content:center;align-items:center;gap:8px}
+.gem{width:clamp(9px,1vw,14px);aspect-ratio:1;transform:rotate(45deg);border:1px solid #6b5330;background:#c89a3a}
+.gem.c{background:transparent;border-color:#7ef0c0}
+.port{left:1.2%;bottom:2%;width:31%;display:flex;gap:10px;padding:8px}
+.port canvas{width:46%;aspect-ratio:16/10;background:#0e1a1a;border:1px solid #2f2a24}
+.port .tx{flex:1;font-size:clamp(10px,1vw,14px);line-height:1.35}
+.port .nm{font:400 clamp(14px,1.6vw,22px)/1.1 "Special Elite",monospace}
+.bar{height:7px;background:#2a2622;margin:6px 0}
+.bar i{display:block;height:100%;background:var(--fire)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.chips span{border:1px solid #3a332b;padding:0 6px;color:var(--soft)}
+.mini{right:1.2%;bottom:2%;width:20%;padding:6px}
+.mini canvas{display:block;width:100%;aspect-ratio:16/10}
+.cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;margin-top:22px}
+h2{font:400 22px/1.1 "Special Elite",monospace;margin:0 0 10px}
+ul{margin:0;padding-left:1.1em;color:var(--soft)}
+li{margin-bottom:6px}
+li b{color:var(--ink);font-weight:700}
+.tune{display:grid;grid-template-columns:9em minmax(0,1fr) 3.5em;gap:8px 12px;align-items:center}
+.tune output{text-align:right;color:var(--soft)}
+input[type=range]{accent-color:#c89a3a;width:100%;height:32px}
+.btns{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+button{font:inherit;color:var(--ink);background:#171a1a;border:1px solid #3a332b;padding:10px 16px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--brass)}
+button:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid #c89a3a;outline-offset:2px}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}.port{width:44%}.port canvas{display:none}.mini{width:28%}}
+@media(prefers-reduced-motion:reduce){.frame canvas{cursor:default}}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <h1>Ink and Iron, art spike</h1>
+  <p class="brief">This tests one question: can ships drawn in code look like real, specific vessels, with weight and life, in the Ink and Iron style? Click any unit to see its portrait. Press Space to pause.</p>
+  <div class="frame">
+    <canvas id="c" tabindex="0" aria-label="Animated naval battle"></canvas>
+    <div class="hud top"><span>Requisition</span><b>340</b><span>+14 / min</span>
+      <span class="mid"><span>Beacons</span><i class="gem"></i><i class="gem"></i><i class="gem c"></i><b id="vt">4:12</b></span>
+      <b id="clk">06:41</b></div>
+    <div class="hud port"><canvas id="pc" width="320" height="200"></canvas>
+      <div class="tx"><div class="nm" id="pn">Halyard</div><div id="pk">Destroyer · Coalition</div>
+        <div class="bar"><i id="ph" style="width:41%"></i></div><div class="chips" id="pchips"></div></div></div>
+    <div class="hud mini"><canvas id="mc" width="320" height="200"></canvas></div>
+  </div>
+  <div class="cols">
+    <section>
+      <h2>What to look at</h2>
+      <ul>
+        <li><b>Carrier:</b> angled flight deck, island, catapults, elevators, parked jets with folded wings, deck crew. A jet launches every few seconds.</li>
+        <li><b>Destroyers:</b> turret tracks its target, radar spins, missile cells, close-in guns, helipad. One fires gun bursts, the other rocket salvos that slam into the rocks.</li>
+        <li><b>Fire:</b> no cones, just rounds. Each burst spreads naturally, every round has a thinning tail, misses kick up splashes. Rings only for the ironclad's heavy shells.</li>
+        <li><b>The Deep:</b> the leviathan breathes, undulates, rolls water off its back and reaches for the destroyer with its tentacles.</li>
+        <li><b>Tidecallers:</b> a sail ironclad with a brass moon engine at its stern, firing arcing broadsides from the fog.</li>
+        <li><b>Life:</b> palms bending in the storm, crew on deck, rain, a lightning flash now and then.</li>
+      </ul>
+    </section>
+    <section>
+      <h2>Dials</h2>
+      <div class="tune">
+        <label for="dRain">Rain</label><input id="dRain" type="range" min="0" max="1" step="0.05" value="0.5"><output id="oRain">0.5</output>
+        <label for="dChop">Water texture</label><input id="dChop" type="range" min="0" max="1" step="0.05" value="0.6"><output id="oChop">0.6</output>
+        <label for="dSpread">Fire spread</label><input id="dSpread" type="range" min="0" max="0.12" step="0.005" value="0.04"><output id="oSpread">0.04</output>
+        <label for="dSpeed">Game speed</label><input id="dSpeed" type="range" min="0.25" max="2" step="0.05" value="1"><output id="oSpeed">1</output>
+      </div>
+      <div class="btns"><button id="bPause" type="button">Pause</button><button id="bCopy" type="button">Copy settings</button><button id="bReset" type="button">Default dials</button></div>
+    </section>
+  </div>
+</div>
+<script>
+(function () {
+'use strict';
+const W = 1600, H = 1000, DT = 1 / 120;
+const C = {ink:'#07090a', bone:'#e0d6bd', bone2:'#b9ae93', hull:'#8f8c82', hullD:'#5b5850', deck:'#4a4945', deckL:'#57554f',
+  tide:'#223b39', tideL:'#2f504c', brass:'#b98a3a', deep:'#1c2b23', deepL:'#2e4537', glow:'#7ef0c0', fire:'#ee6a2a', tracer:'#ffe9b0', foam:'#e9e4d4', rock:'#8a8170', rockL:'#c9bea4'};
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const pc = document.getElementById('pc'), pctx = pc.getContext('2d');
+const mc = document.getElementById('mc'), mctx = mc.getContext('2d');
+const DEF = {rain: .5, chop: .6, spread: .04, speed: 1};
+const P = Object.assign({}, DEF);
+
+// ---------------------------------------------------------------- utils
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const R = mulberry(11);
+function gauss() { let u = 0, v = 0; while (u === 0) u = Math.random(); v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.2832 * v); }
+function rnd(a, b) { return a + Math.random() * (b - a); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function poly(c, pts) { c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.closePath(); }
+function fillStroke(c, fill, lw) { c.fillStyle = fill; c.fill(); if (lw) { c.lineWidth = lw; c.strokeStyle = C.ink; c.stroke(); } }
+function mkCanvas(w, h) { const k = document.createElement('canvas'); k.width = w; k.height = h; return k; }
+function blob(cx, cy, r, seed, rough, sx, sy, n) {
+  const g = mulberry(seed), ph = [], am = []; for (let i = 0; i < 5; i++) { ph.push(g() * 6.28); am.push(.3 + g() * .7); }
+  const out = []; n = n || 70;
+  for (let i = 0; i < n; i++) { const a = i / n * 6.2832; let k = 0; for (let j = 0; j < 5; j++) k += am[j] * Math.sin([2, 3, 5, 7, 11][j] * a + ph[j]) / (j + 1);
+    const rr = r * (1 + rough * k * .6); out.push(cx + Math.cos(a) * rr * (sx || 1), cy + Math.sin(a) * rr * (sy || 1)); }
+  return out;
+}
+function vnoise(seed) { const g = mulberry(seed), T = []; for (let i = 0; i < 4096; i++) T.push(g());
+  return function (x, y) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    const h = (a, b) => T[((a & 63) * 64 + (b & 63))]; const a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }; }
+
+// ---------------------------------------------------------------- map
+const ISL = [
+  {pts: blob(1270, 210, 120, 5, .32, 1.25, 1, 80), rocky: true},
+  {pts: blob(300, 280, 70, 2, .28, 1.3, .9, 60), rocky: false},
+  {pts: blob(150, 820, 60, 8, .3, 1.1, 1, 50), rocky: true},
+];
+const STACKS = [[960, 860, 16], [994, 842, 11], [1020, 874, 13], [978, 892, 9], [940, 884, 10]].map((s, i) => ({pts: blob(s[0], s[1], s[2], 20 + i, .4, 1, 1, 18), rocky: true}));
+const LAND = ISL.concat(STACKS);
+function inPoly(x, y, p) { let ins = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const xi = p[i], yi = p[i + 1], xj = p[j], yj = p[j + 1];
+  if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi + 1e-9) + xi) ins = !ins; } return ins; }
+function distLand(x, y) { let d = 1e9; for (const L of LAND) { const p = L.pts; for (let i = 0; i < p.length; i += 2) { const dx = p[i] - x, dy = p[i + 1] - y; const q = dx * dx + dy * dy; if (q < d) d = q; } } return Math.sqrt(d); }
+const N1 = vnoise(3), N2 = vnoise(4);
+function depthAt(x, y) {
+  let d = Math.min(1, distLand(x, y) / 260) * .7 + (N1(x / 160, y / 160) - .5) * .25;
+  const tx = (x - 600) * .5 - (y - 1000) * .3; d += Math.exp(-Math.pow((x * .55 + y * .32 - 900) / 120, 2)) * .25;
+  return Math.max(0, Math.min(1, d + .08));
+}
+
+// ---------------------------------------------------------------- static sea layer (built once)
+const sea = mkCanvas(W, H);
+function buildSea() {
+  const s = sea.getContext('2d');
+  const lw = 200, lh = 125, low = mkCanvas(lw, lh), lc = low.getContext('2d'), img = lc.createImageData(lw, lh);
+  const pal = [[79, 125, 116], [59, 98, 92], [43, 74, 71], [31, 55, 53], [22, 39, 38], [14, 26, 26]];
+  for (let j = 0; j < lh; j++) for (let i = 0; i < lw; i++) {
+    const x = i * 8 + 4, y = j * 8 + 4; let d = depthAt(x, y);
+    const storm = Math.max(0, (x - 1050) / 550); let t = d * 5, i0 = Math.min(4, Math.floor(t)), f = t - i0;
+    const k = (j * lw + i) * 4, dim = 1 - .45 * storm, n = (N2(x / 40, y / 13) - .5) * 14;
+    for (let ch = 0; ch < 3; ch++) img.data[k + ch] = (pal[i0][ch] * (1 - f) + pal[i0 + 1][ch] * f + n) * dim;
+    img.data[k + 3] = 255;
+  }
+  lc.putImageData(img, 0, 0);
+  s.imageSmoothingEnabled = true; s.drawImage(low, 0, 0, W, H);
+  // faint contours (marching squares on depth)
+  const st = 12, nx = Math.ceil(W / st) + 1, ny = Math.ceil(H / st) + 1, F = [];
+  for (let j = 0; j < ny; j++) { const row = []; for (let i = 0; i < nx; i++) row.push(depthAt(i * st, j * st)); F.push(row); }
+  s.strokeStyle = 'rgba(201,192,166,.16)'; s.lineWidth = 1;
+  for (const lv of [.2, .38, .56, .74]) {
+    s.beginPath();
+    for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      const v = [F[j][i], F[j][i + 1], F[j + 1][i + 1], F[j + 1][i]], cs = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], e = [];
+      for (let k = 0; k < 4; k++) { const a = k, b = (k + 1) % 4; if ((v[a] > lv) !== (v[b] > lv)) { const t = (lv - v[a]) / (v[b] - v[a]); e.push((cs[a][0] + (cs[b][0] - cs[a][0]) * t) * st, (cs[a][1] + (cs[b][1] - cs[a][1]) * t) * st); } }
+      if (e.length >= 4) { s.moveTo(e[0], e[1]); s.lineTo(e[2], e[3]); }
+    }
+    s.stroke();
+  }
+  // shallows foam rings + islands
+  for (const L of LAND) {
+    poly(s, L.pts); s.strokeStyle = 'rgba(233,228,212,.35)'; s.lineWidth = 9; s.stroke();
+    s.save(); s.translate(7, 8); poly(s, L.pts); s.fillStyle = 'rgba(0,0,0,.5)'; s.fill(); s.restore();
+    poly(s, L.pts); fillStroke(s, C.rock, 3);
+    s.save(); poly(s, L.pts); s.clip();
+    // lit top, inset toward the light (upper-left)
+    let cx = 0, cy = 0; const n = L.pts.length / 2; for (let i = 0; i < L.pts.length; i += 2) { cx += L.pts[i] / n; cy += L.pts[i + 1] / n; }
+    const top = []; for (let i = 0; i < L.pts.length; i += 2) top.push(cx + (L.pts[i] - cx) * .82 - 4, cy + (L.pts[i + 1] - cy) * .82 - 4);
+    poly(s, top); s.fillStyle = L.rocky ? C.rockL : '#d6cbb0'; s.fill();
+    if (!L.rocky) { const v = []; for (let i = 0; i < L.pts.length; i += 2) v.push(cx + (L.pts[i] - cx) * .55 - 5, cy + (L.pts[i + 1] - cy) * .55 - 5); poly(s, v); s.fillStyle = '#2c4334'; s.fill(); }
+    // inner relief rings
+    s.strokeStyle = 'rgba(7,9,10,.45)'; s.lineWidth = 1;
+    for (const k of [.62, .42, .24]) { s.beginPath(); for (let i = 0; i < L.pts.length; i += 2) { const x = cx + (L.pts[i] - cx) * k - 6 * (1 - k), y = cy + (L.pts[i + 1] - cy) * k - 6 * (1 - k); i ? s.lineTo(x, y) : s.moveTo(x, y); } s.closePath(); s.stroke(); }
+    { const g2 = mulberry(L.pts.length + 3); s.fillStyle = 'rgba(7,9,10,.35)'; for (let i = 0; i < 90; i++) { const x = cx + (g2() - .5) * 220, y = cy + (g2() - .5) * 160; if (inPoly(x, y, L.pts)) s.fillRect(x, y, 1.6, 1.6); } }
+    // crosshatch the shadow side
+    s.strokeStyle = 'rgba(0,0,0,.55)'; s.lineWidth = 1.1; s.beginPath();
+    for (let k = -300; k < 300; k += 6) { s.moveTo(cx + k, cy + 20); s.lineTo(cx + k + 220, cy + 240); }
+    s.stroke();
+    s.restore();
+    // cliff hachures around the edge
+    s.strokeStyle = C.ink; s.lineWidth = 1.2; s.beginPath();
+    for (let i = 0; i < L.pts.length; i += 4) { const x = L.pts[i], y = L.pts[i + 1]; s.moveTo(x, y); s.lineTo(x + (cx - x) * .12, y + (cy - y) * .12); }
+    s.stroke();
+  }
+  // harbour wall on the big island
+  s.lineCap = 'round'; s.beginPath(); s.moveTo(1150, 318); s.quadraticCurveTo(1250, 395, 1360, 330);
+  s.strokeStyle = C.ink; s.lineWidth = 12; s.stroke(); s.strokeStyle = C.rockL; s.lineWidth = 7; s.stroke();
+  // static ink chop (the texture that makes this style)
+  const g = mulberry(9); s.lineWidth = 1.2;
+  for (let i = 0; i < 1400; i++) { const x = g() * W, y = g() * H; if (distLand(x, y) < 14) continue; const l = 5 + g() * 11;
+    s.strokeStyle = 'rgba(0,0,0,' + (.18 + g() * .25).toFixed(2) + ')'; s.beginPath(); s.moveTo(x, y); s.quadraticCurveTo(x + l / 2, y - 3, x + l, y); s.stroke(); }
+}
+// moving chop tile (light marks that drift with the wind)
+const chop = mkCanvas(512, 512);
+(function () { const s = chop.getContext('2d'), g = mulberry(21); s.lineWidth = 1.1;
+  for (let i = 0; i < 160; i++) { const x = g() * 512, y = g() * 512, l = 6 + g() * 12; s.strokeStyle = 'rgba(233,228,212,' + (.05 + g() * .12).toFixed(2) + ')';
+    s.beginPath(); s.moveTo(x, y); s.quadraticCurveTo(x + l / 2, y - 2.5, x + l, y); s.stroke(); } })();
+
+// ---------------------------------------------------------------- world state
+const S = {t: 0, paused: false, sel: null, flash: 0, nextBolt: 6, bolt: null};
+const units = [];
+function U(o) { units.push(Object.assign({hp: 1, cd: {}, side: 'coal'}, o)); return units[units.length - 1]; }
+const carrier = U({kind: 'carrier', name: 'Albatross', cls: 'Carrier · Coalition', x: 470, y: 640, a: -.28, L: 300, hp: .62, chips: ['Stores 62%', 'Launching', 'Tender en route']});
+const halyard = U({kind: 'destroyer', name: 'Halyard', cls: 'Destroyer · Coalition', x: 830, y: 560, a: -.55, L: 150, hp: .41, aim: 0, chips: ['Bracketed', 'Grappled', 'Depth charges · auto']});
+const kestrel = U({kind: 'destroyer', name: 'Kestrel', cls: 'Rocket destroyer · Coalition', x: 760, y: 790, a: -.22, L: 150, hp: .88, aim: 0, chips: ['Rocket salvo · auto', 'In cover: wreck']});
+const levi = U({kind: 'levi', name: 'Leviathan', cls: 'Capital beast · The Deep', x: 905, y: 612, a: .3, L: 330, hp: .7, side: 'deep', chips: ['Grappling', 'Half submerged', 'Healing in deep water']});
+const iron = U({kind: 'iron', name: 'Selene\'s Vow', cls: 'Sail ironclad · Tidecallers', x: 1260, y: 500, a: Math.PI - .12, L: 140, hp: .8, side: 'tide', chips: ['Broadside · auto', 'In fog', 'Moon engine 70%']});
+const skiffs = [[1190, 360], [1235, 372], [1280, 368]].map(p => U({kind: 'skiff', name: 'Tide skiffs', cls: 'Skiff squad · Tidecallers', x: p[0], y: p[1], a: 1.5, L: 30, side: 'tide', moored: true, chips: ['Moored', 'Harbour cover']}));
+const jets = [];
+const parts = [], shots = [], wakes = [];
+S.sel = halyard;
+
+// ---------------------------------------------------------------- drawing: aircraft
+function drawJet(c, folded, burner, s) {
+  c.save(); c.scale(s || 1, s || 1);
+  if (burner) { const g = c.createLinearGradient(-11, 0, -22, 0); g.addColorStop(0, 'rgba(255,240,200,.95)'); g.addColorStop(1, 'rgba(238,106,42,0)');
+    c.fillStyle = g; poly(c, [-11, -1.3, -22, 0, -11, 1.3]); c.fill(); }
+  const wing = folded ? 4.5 : 10.5;
+  c.lineJoin = 'round';
+  poly(c, [3, -1.6, -5, -wing, -8.5, -wing, -7, -1.6, -7, 1.6, -8.5, wing, -5, wing, 3, 1.6]); fillStroke(c, '#8f8c82', .9);
+  poly(c, [-8, -1.5, -11.5, -5, -12.6, -5, -11.5, -1.4, -11.5, 1.4, -12.6, 5, -11.5, 5, -8, 1.5]); fillStroke(c, '#8f8c82', .9);
+  poly(c, [12, 0, 8, -1.8, -10, -2, -11.5, -1, -11.5, 1, -10, 2, 8, 1.8]); fillStroke(c, '#a7a499', .9);
+  c.fillStyle = '#5b5850'; c.fillRect(-10, -2.6, 4, .9); c.fillRect(-10, 1.7, 4, .9);
+  c.beginPath(); c.ellipse(5, 0, 2.8, 1.05, 0, 0, 6.29); c.fillStyle = '#1d2a2c'; c.fill(); c.lineWidth = .6; c.strokeStyle = C.ink; c.stroke();
+  c.beginPath(); c.ellipse(5.6, -.35, 1.1, .35, 0, 0, 6.29); c.fillStyle = 'rgba(224,214,189,.85)'; c.fill();
+  c.restore();
+}
+
+// ---------------------------------------------------------------- drawing: carrier
+function drawCarrier(c, u, t, portrait) {
+  const hull = [150, 0, 112, -21, -138, -23, -150, -18, -150, 18, -138, 23, 112, 21];
+  const deck = [148, -3, 122, -24, 66, -32, 30, -47, -40, -45, -150, -34, -150, 27, 96, 27, 138, 11];
+  if (!portrait) { c.save(); c.translate(10, 12); poly(c, deck); c.fillStyle = 'rgba(0,0,0,.45)'; c.fill(); c.restore(); }
+  poly(c, hull); fillStroke(c, C.hullD, 2.4);
+  c.save(); c.translate(0, 3); poly(c, deck); c.fillStyle = '#2a2927'; c.fill(); c.restore();
+  poly(c, deck); fillStroke(c, C.deck, 2.4);
+  // angled landing area, slightly lighter
+  // (the strip ends on the port sponson, so every line stays on the deck)
+  poly(c, [-150, 2, -150, -22, 24, -44, 30, -20]); c.fillStyle = C.deckL; c.fill();
+  c.setLineDash([10, 8]); c.strokeStyle = 'rgba(224,214,189,.75)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-146, -10); c.lineTo(26, -32); c.stroke(); c.setLineDash([]);
+  c.strokeStyle = 'rgba(224,214,189,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-148, 2); c.lineTo(28, -20); c.moveTo(-148, -22); c.lineTo(24, -44); c.stroke();
+  // arrestor wires
+  c.strokeStyle = 'rgba(224,214,189,.5)'; for (let k = 0; k < 4; k++) { const x = -110 + k * 9; c.beginPath(); c.moveTo(x, -3 - k); c.lineTo(x - 3, -22 - k); c.stroke(); }
+  // catapults at the bow
+  c.strokeStyle = 'rgba(224,214,189,.55)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(56, -6); c.lineTo(142, -1); c.moveTo(40, 6); c.lineTo(126, 9); c.stroke();
+  c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(48, -10, 6, 8); c.fillRect(32, 2, 6, 8);
+  // elevators
+  c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 1.2; c.strokeRect(-30, 14, 26, 13); c.strokeRect(-96, 14, 24, 13); c.strokeRect(40, -38, 14, 9);
+  // hull number
+  c.save(); c.translate(98, 0); c.rotate(Math.PI / 2); c.fillStyle = 'rgba(224,214,189,.8)'; c.font = '18px "Special Elite", monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('07', 0, 0); c.restore();
+  // island superstructure on starboard
+  poly(c, [34, 15, 30, 31, -18, 31, -22, 15]); c.fillStyle = '#2a2927'; c.fill();
+  poly(c, [32, 13, 28, 27, -16, 27, -20, 13]); fillStroke(c, C.hull, 1.6);
+  poly(c, [22, 15, 20, 24, -4, 24, -6, 15]); fillStroke(c, '#a7a499', 1);
+  c.fillStyle = C.ink; c.fillRect(-14, 16, 5, 6);
+  c.save(); c.translate(8, 19); c.rotate(t * 2.2); c.fillStyle = C.ink; c.fillRect(-9, -1, 18, 2); c.restore();
+  c.beginPath(); c.arc(-2, 26, 2.4, 0, 6.29); c.fillStyle = C.bone; c.fill();
+  // parked jets, wings folded
+  for (const p of [[64, 18, -2.6], [82, 18, -2.6], [100, 16, -2.6], [-122, -24, .1], [-104, -26, .1], [-130, 16, 3.1]]) { c.save(); c.translate(p[0], p[1]); c.rotate(p[2]); drawJet(c, true, false, 1.05); c.restore(); }
+  // jet on the catapult
+  if (u.catJet > 0) { c.save(); c.translate(lerp(60, 150, Math.pow(1 - u.catJet, 2)), -5); drawJet(c, false, u.catJet < .9, 1.1); c.restore(); }
+  // weathering streaks and deck edge line
+  c.strokeStyle = 'rgba(60,40,25,.45)'; c.lineWidth = 1; c.beginPath();
+  for (const x of [-120, -70, -10, 60]) { c.moveTo(x, 23); c.lineTo(x - 3, 28); }
+  c.stroke();
+  // crew dots wandering on deck
+  for (let i = 0; i < 12; i++) { const ph = t * .25 + i * 1.7; const x = -120 + ((i * 37 + Math.sin(ph) * 30) % 220 + 220) % 220, y = -18 + Math.sin(ph * 1.3 + i) * 10 + (i % 3) * 6;
+    c.fillStyle = i % 4 === 0 ? '#e8b64a' : C.bone; c.fillRect(x, y, 2, 2); }
+}
+
+// ---------------------------------------------------------------- drawing: destroyer
+function drawDestroyer(c, u, t, portrait) {
+  const hull = [76, 0, 54, -9, 10, -11.5, -62, -11.5, -75, -8.5, -77, 0, -75, 8.5, -62, 11.5, 10, 11.5, 54, 9];
+  if (!portrait) { c.save(); c.translate(7, 9); poly(c, hull); c.fillStyle = 'rgba(0,0,0,.45)'; c.fill(); c.restore(); }
+  poly(c, hull); fillStroke(c, C.hullD, 2);
+  c.save(); poly(c, hull); c.clip(); poly(c, [80, -1, 54, -11, -80, -13, -80, 5]); c.fillStyle = C.hull; c.fill(); c.restore();
+  poly(c, hull); c.lineWidth = 2; c.strokeStyle = C.ink; c.stroke();
+  c.setLineDash([2, 3]); c.strokeStyle = 'rgba(224,214,189,.3)'; c.lineWidth = .8; c.beginPath(); c.moveTo(52, -7); c.lineTo(-60, -9.5); c.moveTo(52, 7); c.lineTo(-60, 9.5); c.stroke(); c.setLineDash([]);
+  // missile cells
+  function vls(x0, cols) { for (let i = 0; i < cols; i++) for (let j = 0; j < 2; j++) { c.fillStyle = '#3a3935'; c.fillRect(x0 + i * 3.4, -3.6 + j * 3.6, 3, 3); } c.strokeStyle = C.ink; c.lineWidth = .8; c.strokeRect(x0 - .5, -4.1, cols * 3.4 + .4, 7.6); }
+  vls(26, 4); vls(-34, 3);
+  // bridge block, stepped
+  poly(c, [21, -6, 15, -8, -3, -8, -3, 8, 15, 8, 21, 6]); fillStroke(c, '#a7a499', 1.4);
+  poly(c, [14, -5, 9, -6, 0, -6, 0, 6, 9, 6, 14, 5]); fillStroke(c, '#b8b5aa', 1);
+  c.fillStyle = C.ink; c.fillRect(19, -5, 1.4, 10);
+  // mast + spinning radar
+  c.save(); c.translate(5, 0); c.rotate(t * 3.1 + u.x); c.fillStyle = C.ink; c.fillRect(-8, -1, 16, 2); c.restore();
+  c.beginPath(); c.arc(5, 0, 2, 0, 6.29); c.fillStyle = C.bone; c.fill();
+  // funnel
+  c.beginPath(); c.roundRect ? c.roundRect(-22, -4.5, 12, 9, 3) : c.rect(-22, -4.5, 12, 9); fillStroke(c, '#5b5850', 1.2);
+  c.fillStyle = '#111'; c.fillRect(-19, -2.5, 6, 5);
+  // close-in guns
+  for (const p of [[17, -9.5], [-40, 9]]) { c.beginPath(); c.arc(p[0], p[1], 2.8, 0, 6.29); fillStroke(c, '#d6d0c0', .9); }
+  // lifeboats
+  c.fillStyle = '#c8b27a'; for (const p of [[-6, -10], [-6, 9]]) { c.beginPath(); c.ellipse(p[0], p[1] + .5, 4, 1.3, 0, 0, 6.29); c.fill(); }
+  // helipad
+  c.beginPath(); c.arc(-62, 0, 8, 0, 6.29); c.strokeStyle = 'rgba(224,214,189,.6)'; c.lineWidth = 1; c.stroke();
+  c.strokeStyle = 'rgba(224,214,189,.6)'; c.beginPath(); c.moveTo(-65, -3); c.lineTo(-65, 3); c.moveTo(-59, -3); c.lineTo(-59, 3); c.moveTo(-65, 0); c.lineTo(-59, 0); c.stroke();
+  // forward gun turret, tracking
+  c.save(); c.translate(44, 0); c.rotate(u.aim || 0);
+  c.fillStyle = C.ink; c.fillRect(4, -1.1, 15, 2.2);
+  poly(c, [6, -4, 2, -5.5, -5, -5, -6, 0, -5, 5, 2, 5.5, 6, 4]); fillStroke(c, '#a7a499', 1.2);
+  c.restore();
+  // rocket launcher (rocket destroyer only)
+  if (u === kestrel) { c.save(); c.translate(-48, 0); c.rotate(u.aim || 0); c.fillStyle = '#4a4843'; c.fillRect(-5, -5, 10, 10); c.strokeStyle = C.ink; c.lineWidth = 1; c.strokeRect(-5, -5, 10, 10);
+    c.fillStyle = '#111'; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) c.fillRect(-4 + i * 3, -4 + j * 3, 2, 2); c.restore(); }
+  // hull number
+  c.save(); c.translate(64, 0); c.rotate(Math.PI / 2); c.fillStyle = 'rgba(224,214,189,.7)'; c.font = '7px "Courier Prime", monospace'; c.textAlign = 'center'; c.fillText(u === halyard ? 'D91' : 'D74', 0, 2.5); c.restore();
+}
+
+// ---------------------------------------------------------------- drawing: tidecaller ironclad
+function drawIron(c, u, t, portrait) {
+  const L = 70, B = 17, hull = [];
+  for (let i = 0; i <= 20; i++) { const s = i / 20, x = L - s * 2 * L; const w = B * Math.sin(Math.PI * Math.min(1, (s * 1.15)));
+    hull.push(x, -Math.max(w, s > .9 ? B * .6 : 0)); }
+  for (let i = 20; i >= 0; i--) { const s = i / 20, x = L - s * 2 * L; const w = B * Math.sin(Math.PI * Math.min(1, (s * 1.15))); hull.push(x, Math.max(w, s > .9 ? B * .6 : 0)); }
+  if (!portrait) { c.save(); c.translate(8, 10); poly(c, hull); c.fillStyle = 'rgba(0,0,0,.45)'; c.fill(); c.restore(); }
+  poly(c, hull); fillStroke(c, C.tide, 2.2);
+  c.save(); poly(c, hull); c.clip(); c.fillStyle = C.tideL; c.fillRect(-80, -20, 160, 14); c.restore();
+  // brass trim and ram
+  c.save(); c.scale(.86, .78); poly(c, hull); c.restore(); c.strokeStyle = C.brass; c.lineWidth = 1.4; c.stroke();
+  poly(c, [L + 10, 0, L - 4, -3, L - 4, 3]); fillStroke(c, C.brass, 1);
+  // gunports
+  for (let i = 0; i < 4; i++) { const x = 30 - i * 18; for (const sgn of [-1, 1]) { c.fillStyle = C.ink; c.fillRect(x - 3, sgn * (B * .82) - 1.5, 6, 3); c.strokeStyle = C.brass; c.lineWidth = .7; c.strokeRect(x - 3, sgn * (B * .82) - 1.5, 6, 3); } }
+  // moon engine at the stern
+  c.save(); c.translate(-50, 0); c.beginPath(); c.arc(0, 0, 10, 0, 6.29); fillStroke(c, '#6b5330', 1.4);
+  c.rotate(t * .8); c.strokeStyle = C.brass; c.lineWidth = 1.2; for (let k = 0; k < 10; k++) { c.rotate(.628); c.beginPath(); c.moveTo(7, 0); c.lineTo(11.5, 0); c.stroke(); } c.restore();
+  c.beginPath(); c.arc(-50, 0, 5, 0, 6.29); c.fillStyle = 'rgba(126,240,192,' + (.45 + .25 * Math.sin(t * 2)).toFixed(2) + ')'; c.fill();
+  // three bellied sails, seen from above
+  for (const [mx, span] of [[36, 26], [2, 32], [-28, 26]]) {
+    c.beginPath(); c.moveTo(mx, -span); c.quadraticCurveTo(mx + 15, 0, mx, span); c.quadraticCurveTo(mx + 5, 0, mx, -span); c.closePath();
+    const g = c.createLinearGradient(mx, 0, mx + 12, 0); g.addColorStop(0, '#b9ae93'); g.addColorStop(1, '#ece3cb'); c.fillStyle = g; c.fill(); c.lineWidth = 1.4; c.strokeStyle = C.ink; c.stroke();
+    c.strokeStyle = 'rgba(7,9,10,.35)'; c.lineWidth = .8; c.beginPath(); c.moveTo(mx + 2, -span * .5); c.quadraticCurveTo(mx + 9, 0, mx + 2, span * .5); c.stroke();
+    c.fillStyle = C.ink; c.fillRect(mx - 1.5, -1.5, 3, 3);
+  }
+  // crescent on the main sail
+  c.beginPath(); c.arc(8, 0, 6, 0, 6.29); c.fillStyle = C.tide; c.fill(); c.beginPath(); c.arc(10.5, -1, 5, 0, 6.29); c.fillStyle = '#e4dac0'; c.fill();
+  // pennant
+  c.strokeStyle = C.brass; c.lineWidth = 1.5; c.beginPath(); c.moveTo(36, -26); for (let k = 1; k < 6; k++) c.lineTo(36 - k * 3, -26 - k * 2 + Math.sin(t * 9 + k) * 2); c.stroke();
+}
+function drawSkiff(c, u, t) {
+  c.save(); c.translate(4, 5); poly(c, [15, 0, 4, -5, -14, -4, -14, 4, 4, 5]); c.fillStyle = 'rgba(0,0,0,.4)'; c.fill(); c.restore();
+  poly(c, [15, 0, 4, -5, -14, -4, -14, 4, 4, 5]); fillStroke(c, C.tide, 1.4);
+  c.beginPath(); c.moveTo(2, -9); c.quadraticCurveTo(9, 0, 2, 9); c.quadraticCurveTo(5, 0, 2, -9); fillStroke(c, '#e4dac0', 1);
+}
+
+// ---------------------------------------------------------------- drawing: leviathan
+function spine(u, t) {
+  const pts = [], n = 32, seg = 14;
+  const hx = u.x + Math.cos(t * .55) * 14, hy = u.y + Math.sin(t * .4) * 8;
+  let ang = u.a;
+  for (let i = 0; i < n; i++) {
+    const wav = Math.sin(t * 1.1 - i * .38) * (.12 + i * .02);
+    ang = u.a + wav + Math.sin(i * .15) * .2;
+    if (i === 0) pts.push([hx, hy, ang]); else { const p = pts[i - 1]; pts.push([p[0] + Math.cos(ang) * seg, p[1] + Math.sin(ang) * seg, ang]); }
+  }
+  return pts;
+}
+function drawLevi(c, u, t, portrait) {
+  const sp = spine(u, t), n = sp.length;
+  const rad = i => (i < 4 ? 13 + i * 2.5 : 6 + 17 * Math.sin(Math.PI * (.12 + .88 * i / n))) * (1 + .05 * Math.sin(t * 2 - i * .5));
+  // humps: the body breaks the surface in places, like a sea serpent
+  const up = i => i < 7 || (i < 27 && Math.sin(i * .5 - t * 1.0) > -.15);
+  for (let i = n - 1; i >= 0; i--) { if (up(i)) continue; const p = sp[i]; c.beginPath(); c.arc(p[0], p[1], rad(i) * .9, 0, 6.29); c.fillStyle = 'rgba(24,40,33,' + Math.max(.12, .5 - i * .012).toFixed(2) + ')'; c.fill(); }
+  if (!portrait) { c.fillStyle = 'rgba(0,0,0,.35)'; for (let i = n - 1; i >= 0; i--) { if (!up(i)) continue; const p = sp[i]; c.beginPath(); c.arc(p[0] + 6, p[1] + 8, rad(i), 0, 6.29); c.fill(); } }
+  c.fillStyle = C.ink; for (let i = n - 1; i >= 0; i--) { if (!up(i)) continue; const p = sp[i]; c.beginPath(); c.arc(p[0], p[1], rad(i) + 2.2, 0, 6.29); c.fill(); }
+  for (let i = n - 1; i >= 0; i--) { if (!up(i)) continue; const p = sp[i]; c.beginPath(); c.arc(p[0], p[1], rad(i), 0, 6.29); c.fillStyle = C.deep; c.fill(); }
+  for (let i = n - 1; i >= 1; i--) { if (!up(i)) continue; const p = sp[i], r = rad(i), nx = -Math.sin(p[2]), ny = Math.cos(p[2]);
+    c.beginPath(); c.arc(p[0] - nx * r * .25 - 2, p[1] - ny * r * .25 - 2, r * .6, 0, 6.29); c.fillStyle = C.deepL; c.fill();
+    if (i % 2 === 0) { c.beginPath(); c.moveTo(p[0] + Math.cos(p[2]) * 7, p[1] + Math.sin(p[2]) * 7); c.lineTo(p[0] - nx * 5 - Math.cos(p[2]) * 6, p[1] - ny * 5 - Math.sin(p[2]) * 6); c.lineTo(p[0] + nx * 5 - Math.cos(p[2]) * 6, p[1] + ny * 5 - Math.sin(p[2]) * 6); c.closePath(); fillStroke(c, '#3b5546', 1.2); }
+    if (i % 3 === 1) { const a = .35 + .55 * Math.max(0, Math.sin(t * 2.4 - i * .6)); c.fillStyle = 'rgba(126,240,192,' + a.toFixed(2) + ')';
+      c.beginPath(); c.arc(p[0] + nx * r * .55, p[1] + ny * r * .55, 2.2, 0, 6.29); c.arc(p[0] - nx * r * .55, p[1] - ny * r * .55, 2.2, 0, 6.29); c.fill(); }
+  }
+  // water sheeting off where each hump breaks the surface
+  if (!portrait) { c.lineWidth = 1.4;
+    for (let i = 1; i < n; i++) { if (up(i) === up(i - 1) && i % 3) continue; const p = sp[i], r = rad(i);
+      for (const sg of [-1, 1]) { const o = r + 3 + 2 * Math.sin(t * 4 + i * 1.3 + sg), a0 = p[2] + sg * 1.57; c.strokeStyle = 'rgba(233,228,212,' + (.3 + .25 * Math.sin(t * 3 + i)).toFixed(2) + ')';
+        c.beginPath(); c.arc(p[0], p[1], o, a0 - .45, a0 + .45); c.stroke(); } } }
+  if (portrait) { drawHead(); return; }
+  // tentacles reaching for the destroyer, coiling
+  const tgt = u.grab;
+  if (tgt) for (let k = 0; k < 4; k++) {
+    const base = sp[1 + (k % 2)], ex = tgt.x + Math.cos(tgt.a + 1.57) * (k - 1.5) * 9 + Math.cos(tgt.a) * (k - 1.5) * 18, ey = tgt.y + Math.sin(tgt.a + 1.57) * (k - 1.5) * 9 + Math.sin(tgt.a) * (k - 1.5) * 18;
+    const reach = .75 + .25 * Math.sin(t * .9 + k * 1.7), pts = [];
+    for (let i = 0; i <= 16; i++) { const s = i / 16 * reach; const cx = lerp(base[0], ex, s), cy = lerp(base[1], ey, s);
+      const dx = ex - base[0], dy = ey - base[1], L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L, curl = Math.sin(s * 7 + t * 2.3 + k) * 14 * Math.sin(s * Math.PI);
+      pts.push([cx + nx * curl, cy + ny * curl]); }
+    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < pts.length - 1; i++) { const w = (9 - i * .5) + (pass ? 0 : 2.4); if (w <= 0) break;
+      c.strokeStyle = pass ? (i % 2 ? '#2b4033' : C.deep) : C.ink; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(pts[i][0], pts[i][1]); c.lineTo(pts[i + 1][0], pts[i + 1][1]); c.stroke(); }
+    c.fillStyle = 'rgba(224,214,189,.55)'; for (let i = 2; i < pts.length - 3; i += 2) { c.beginPath(); c.arc(pts[i][0], pts[i][1], 1.2, 0, 6.29); c.fill(); }
+  }
+  drawHead();
+  function drawHead() {
+  // head
+  const h = sp[0]; c.save(); c.translate(h[0], h[1]); c.rotate(h[2] + Math.PI); c.scale(1.45, 1.45);
+  const jaw = .18 + .14 * Math.max(0, Math.sin(t * 1.3));
+  // gills (pulse)
+  c.strokeStyle = 'rgba(126,240,192,.6)'; c.lineWidth = 1.4 + Math.sin(t * 3) * .6;
+  for (let k = 0; k < 3; k++) for (const sg of [-1, 1]) { c.beginPath(); c.arc(-14 - k * 6, 0, 16, sg > 0 ? .6 : -1.0, sg > 0 ? 1.0 : -.6); c.stroke(); }
+  for (const sg of [-1, 1]) { c.save(); c.rotate(sg * jaw); poly(c, [36, sg * 2, 4, sg * 18, -10, sg * 14, 0, 0]); fillStroke(c, '#2b4033', 2); c.restore(); }
+  poly(c, [30, 0, 8, -15, -12, -12, -12, 12, 8, 15]); fillStroke(c, '#33503f', 2);
+  c.strokeStyle = C.ink; c.lineWidth = 1; c.beginPath(); c.moveTo(18, -6); c.lineTo(-6, -9); c.moveTo(18, 6); c.lineTo(-6, 9); c.stroke();
+  c.fillStyle = C.glow; c.beginPath(); c.arc(10, -9, 2.6, 0, 6.29); c.arc(10, 9, 2.6, 0, 6.29); c.fill();
+  c.restore();
+  }
+}
+
+// ---------------------------------------------------------------- fx: spawners
+function muzzle(x, y, a, s) { parts.push({k: 'flash', x, y, a, life: .07, max: .07, s: s || 1}); }
+function fireRound(x, y, tx, ty, o) {
+  const a = Math.atan2(ty - y, tx - x) + gauss() * P.spread * (o.spreadK || 1), d = Math.hypot(tx - x, ty - y) * (1 + gauss() * .06), sp = o.speed * rnd(.94, 1.06);
+  shots.push({x, y, z: 0, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: o.arc ? 600 * (d / sp) / 2 : 0, g: o.arc ? 600 : 0,
+    life: d / sp, w: o.w || 1.6, tail: o.tail || 34, kind: o.kind || 'round', from: o.from, smokeT: 0, wob: rnd(0, 6)});
+  muzzle(x, y, a, o.flash || 1);
+}
+function sparks(x, y, n, big) {
+  for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), s = rnd(60, 260) * (big ? 1.5 : 1); parts.push({k: 'spark', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rnd(.12, .35), max: .35}); }
+  for (let i = 0; i < (big ? 9 : 4); i++) { const a = rnd(0, 6.28), s = rnd(30, 110); parts.push({k: 'debris', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, z: 0, vz: rnd(40, 120), spin: rnd(-12, 12), r: rnd(0, 3), life: 2, max: 2}); }
+  parts.push({k: 'hitflash', x, y, life: .12, max: .12, s: big ? 2 : 1});
+}
+function splash(x, y, big) {
+  for (let i = 0; i < (big ? 26 : 10); i++) { const a = rnd(0, 6.28), s = rnd(10, 60) * (big ? 1.6 : 1); parts.push({k: 'drop', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, z: 0, vz: rnd(30, 110) * (big ? 1.4 : 1), life: 1.2, max: 1.2}); }
+  parts.push({k: 'foam', x, y, r: big ? 10 : 4, life: big ? 2.6 : 1.4, max: big ? 2.6 : 1.4});
+  if (big) for (let k = 0; k < 3; k++) parts.push({k: 'ring', x, y, r: 6 + k * 4, life: 1.6 + k * .25, max: 1.6 + k * .25});
+}
+function boom(x, y, rock) {
+  sparks(x, y, 18, true);
+  for (let i = 0; i < 8; i++) parts.push({k: 'smoke', x: x + rnd(-8, 8), y: y + rnd(-8, 8), r: rnd(6, 12), vr: rnd(10, 22), vx: rnd(6, 22), vy: rnd(-16, -4), life: rnd(2, 3.4), max: 3.4, col: rock ? '120,108,88' : '40,40,40'});
+  parts.push({k: 'fireball', x, y, life: .35, max: .35});
+}
+
+// ---------------------------------------------------------------- hit tests
+function hitShip(u, x, y) { const dx = x - u.x, dy = y - u.y, c = Math.cos(-u.a), s = Math.sin(-u.a), lx = dx * c - dy * s, ly = dx * s + dy * c;
+  const hw = u.kind === 'carrier' ? 150 : u.kind === 'iron' ? 72 : 76, hb = u.kind === 'carrier' ? 30 : u.kind === 'iron' ? 18 : 11; return Math.abs(lx) < hw && Math.abs(ly) < hb; }
+function hitLevi(x, y) { const sp = spine(levi, S.t); for (let i = 0; i < 16; i++) if (Math.hypot(sp[i][0] - x, sp[i][1] - y) < 24) return true; return false; }
+function onLand(x, y) { for (const L of LAND) if (inPoly(x, y, L.pts)) return true; return false; }
+
+// ---------------------------------------------------------------- simulation step
+function local(u, lx, ly) { const c = Math.cos(u.a), s = Math.sin(u.a); return [u.x + lx * c - ly * s, u.y + lx * s + ly * c]; }
+function step(dt) {
+  S.t += dt; const t = S.t;
+  levi.grab = halyard;
+  // gentle station-keeping drift so wakes read as motion
+  for (const u of [carrier, halyard, kestrel, iron]) { u.x += Math.cos(u.a) * Math.sin(t * .13 + u.L) * 3 * dt; u.y += Math.sin(u.a) * Math.sin(t * .13 + u.L) * 3 * dt; }
+  // halyard: turret tracks the leviathan's neck, gun bursts + close-in bursts
+  const sp = spine(levi, t), neck = sp[4];
+  halyard.aim = Math.atan2(neck[1] - halyard.y, neck[0] - halyard.x) - halyard.a;
+  cd(halyard, 'gun', 2.1, () => burst(4, .1, () => { const m = local(halyard, 60, 0); const k = sp[2 + Math.floor(rnd(0, 6))]; fireRound(m[0], m[1], k[0], k[1], {speed: 950, w: 2.2, tail: 42, from: halyard}); }));
+  cd(halyard, 'ciws', 3.4, () => burst(12, .045, () => { const m = local(halyard, 17, -9.5); const k = sp[1]; fireRound(m[0], m[1], k[0], k[1], {speed: 1300, w: 1.1, tail: 26, spreadK: 1.8, from: halyard, flash: .6}); }));
+  // kestrel: rocket salvo into the rocky harbour
+  const harb = [1250, 300]; kestrel.aim = Math.atan2(harb[1] - kestrel.y, harb[0] - kestrel.x) - kestrel.a;
+  cd(kestrel, 'rk', 6.5, () => burst(6, .16, () => { const m = local(kestrel, -48, 0); fireRound(m[0], m[1], harb[0] + rnd(-60, 60), harb[1] + rnd(-30, 40), {speed: 420, w: 2.4, tail: 20, kind: 'rocket', spreadK: .5, from: kestrel, flash: 1.4}); }));
+  // ironclad: arcing broadside from the port gunports toward the destroyers
+  cd(iron, 'bs', 5.2, () => burst(4, .22, i => { const m = local(iron, 30 - i * 18, -15); const tg = Math.random() < .5 ? kestrel : halyard; fireRound(m[0], m[1], tg.x + rnd(-30, 30), tg.y + rnd(-30, 30), {speed: 520, w: 2.6, tail: 30, kind: 'shell', arc: 1, spreadK: 1.4, from: iron, flash: 1.6}); }));
+  // carrier: catapult launch every ~7 s
+  carrier.catJet = carrier.catJet || 0;
+  cd(carrier, 'cat', 7, () => { carrier.catJet = 1; });
+  if (carrier.catJet > 0) { carrier.catJet -= dt / 1.6; if (carrier.catJet <= 0) { const p = local(carrier, 150, -5); jets.push({x: p[0], y: p[1], a: carrier.a, v: 300, z: 0, t: 0, gun: 0}); } }
+  for (const j of jets) { j.t += dt; j.z = Math.min(40, j.z + dt * 18); j.v = Math.min(420, j.v + dt * 60);
+    const goal = Math.atan2(levi.y - j.y, levi.x - j.x); let da = ((goal - j.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    if (j.t > 1.2 && j.t < 3.4) j.a += Math.max(-1, Math.min(1, da)) * dt * .9;
+    j.x += Math.cos(j.a) * j.v * dt; j.y += Math.sin(j.a) * j.v * dt;
+    if (Math.abs(da) < .25 && Math.hypot(levi.x - j.x, levi.y - j.y) < 360) { j.gun -= dt; if (j.gun <= 0) { j.gun = .06; const k = sp[3 + Math.floor(rnd(0, 6))]; fireRound(j.x, j.y, k[0], k[1], {speed: 1100, w: 1.2, tail: 30, spreadK: 2, from: j, flash: .5}); } }
+  }
+  for (let i = jets.length - 1; i >= 0; i--) { const j = jets[i]; if (j.x < -80 || j.x > W + 80 || j.y < -80 || j.y > H + 80) jets.splice(i, 1); }
+  // wakes: foam laid at the stern
+  for (const u of [carrier, halyard, kestrel, iron]) { u.wk = (u.wk || 0) - dt; if (u.wk <= 0) { u.wk = .05; const half = u.kind === 'carrier' ? 150 : u.kind === 'iron' ? 70 : 76;
+    const flow = 30, lat = 14 + Math.random() * 8;
+    for (const sg of [-1, 1]) { const p = local(u, -half + 4, sg * 3); wakes.push({x: p[0], y: p[1], vx: -Math.cos(u.a) * flow - Math.sin(u.a) * sg * lat, vy: -Math.sin(u.a) * flow + Math.cos(u.a) * sg * lat, life: 3, max: 3, w: u.kind === 'carrier' ? 3.2 : 2}); }
+    const b = local(u, half * .7, 0); for (const sg of [-1, 1]) wakes.push({x: b[0] + Math.cos(u.a + sg * 1.57) * 8, y: b[1] + Math.sin(u.a + sg * 1.57) * 8, vx: -Math.cos(u.a) * flow - Math.sin(u.a) * sg * 14, vy: -Math.sin(u.a) * flow + Math.cos(u.a) * sg * 14, life: 2.2, max: 2.2, w: 1.4}); } }
+  // levi wake churn
+  levi.wk = (levi.wk || 0) - dt; if (levi.wk <= 0) { levi.wk = .12; const p = sp[Math.floor(rnd(2, 15))]; wakes.push({x: p[0] + rnd(-16, 16), y: p[1] + rnd(-16, 16), vx: rnd(-6, 6), vy: rnd(-6, 6), life: 1.6, max: 1.6, w: 3}); }
+  // projectiles
+  for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i];
+    if (s.kind === 'rocket') { s.wob += dt * 14; const a = Math.atan2(s.vy, s.vx) + Math.sin(s.wob) * .02; const v = Math.hypot(s.vx, s.vy) * (1 + dt * .9); s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v; s.life -= dt * .9;
+      s.smokeT -= dt; if (s.smokeT <= 0) { s.smokeT = .025; parts.push({k: 'smoke', x: s.x, y: s.y, r: 2.5, vr: 9, vx: rnd(-4, 4), vy: rnd(-4, 4), life: 1.3, max: 1.3, col: '90,90,86'}); } }
+    s.x += s.vx * dt; s.y += s.vy * dt; if (s.g) { s.z += s.vz * dt; s.vz -= s.g * dt; }
+    s.life -= dt;
+    if (s.life <= 0 || (s.g && s.z < 0)) {
+      let hit = false;
+      if (s.from === iron) { for (const u of [halyard, kestrel]) if (hitShip(u, s.x, s.y)) hit = true; }
+      else if (s.from === kestrel) { hit = onLand(s.x, s.y); }
+      else hit = hitLevi(s.x, s.y);
+      if (s.kind === 'rocket') { if (hit) boom(s.x, s.y, true); else splash(s.x, s.y, false); }
+      else if (s.kind === 'shell') { if (hit) boom(s.x, s.y, false); else splash(s.x, s.y, true); }
+      else if (hit) sparks(s.x, s.y, 7, false); else splash(s.x, s.y, false);
+      shots.splice(i, 1);
+    }
+  }
+  // particles
+  for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.life -= dt;
+    if (p.vx !== undefined) { p.x += p.vx * dt; p.y += p.vy * dt; }
+    if (p.k === 'spark') { p.vx *= .9; p.vy *= .9; }
+    if (p.vz !== undefined) { p.z += p.vz * dt; p.vz -= 260 * dt; if (p.z < 0) { if (p.k === 'debris') { parts.push({k: 'foam', x: p.x, y: p.y, r: 2, life: .8, max: .8}); p.life = 0; } else { p.z = 0; p.vz = 0; p.vx *= .5; p.vy *= .5; } } }
+    if (p.k === 'smoke') { p.r += p.vr * dt; }
+    if (p.life <= 0) parts.splice(i, 1);
+  }
+  for (let i = wakes.length - 1; i >= 0; i--) { const w = wakes[i]; w.life -= dt; w.x += w.vx * dt; w.y += w.vy * dt; if (w.life <= 0) wakes.splice(i, 1); }
+  // halyard burns
+  halyard.fire = (halyard.fire || 0) - dt; if (halyard.fire <= 0) { halyard.fire = .09; const p = local(halyard, -12, 3); parts.push({k: 'smoke', x: p[0], y: p[1], r: 4, vr: 12, vx: 18, vy: -10, life: 2.6, max: 2.6, col: '24,24,24'}); }
+  // weather
+  S.nextBolt -= dt; if (S.nextBolt <= 0) { S.nextBolt = rnd(8, 15); S.flash = .5; S.bolt = mkBolt(); }
+  S.flash = Math.max(0, S.flash - dt);
+  // pending bursts
+  for (let i = S.bursts.length - 1; i >= 0; i--) { const b = S.bursts[i]; b.t -= dt; while (b.t <= 0 && b.n > 0) { b.fn(b.i++); b.n--; b.t += b.gap; } if (b.n <= 0) S.bursts.splice(i, 1); }
+}
+S.bursts = [];
+function burst(n, gap, fn) { S.bursts.push({n, gap, fn, t: 0, i: 0}); }
+function cd(u, key, period, fn) { if (u.cd[key] === undefined) u.cd[key] = rnd(0, period); u.cd[key] -= DT; if (u.cd[key] <= 0) { u.cd[key] += period * rnd(.85, 1.15); fn(); } }
+function mkBolt() { const pts = [[rnd(1380, 1560), 0]]; while (pts[pts.length - 1][1] < 420) { const p = pts[pts.length - 1]; pts.push([p[0] + rnd(-40, 30), p[1] + rnd(30, 70)]); } return pts; }
+
+// ---------------------------------------------------------------- render
+const rain = []; for (let i = 0; i < 360; i++) rain.push([Math.random() * W, Math.random() * H, rnd(.6, 1.2)]);
+function drawUnit(c, u, t, portrait) {
+  if (u.kind === 'carrier') drawCarrier(c, u, t, portrait); else if (u.kind === 'destroyer') drawDestroyer(c, u, t, portrait);
+  else if (u.kind === 'iron') drawIron(c, u, t, portrait); else if (u.kind === 'skiff') drawSkiff(c, u, t);
+}
+function draw() {
+  const t = S.t, c = ctx;
+  c.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+  c.drawImage(sea, 0, 0);
+  // drifting light chop
+  if (P.chop > 0) { c.globalAlpha = P.chop; const ox = (t * 14) % 512, oy = (t * 5) % 512;
+    for (let x = -512; x < W + 512; x += 512) for (let y = -512; y < H + 512; y += 512) c.drawImage(chop, x + ox, y + oy);
+    c.globalAlpha = 1; }
+  // wakes
+  for (const w of wakes) { const a = w.life / w.max; c.fillStyle = 'rgba(233,228,212,' + (a * a * .32).toFixed(3) + ')'; c.beginPath(); c.arc(w.x, w.y, w.w * (2.4 - a * 1.4), 0, 6.29); c.fill(); }
+  // foam + rings (on the water)
+  for (const p of parts) { const a = p.life / p.max;
+    if (p.k === 'foam') { c.strokeStyle = 'rgba(233,228,212,' + (a * a * .5).toFixed(2) + ')'; c.lineWidth = 1.1; c.beginPath(); c.arc(p.x, p.y, p.r + (1 - a) * 6, 0, 6.29); c.stroke(); }
+    if (p.k === 'ring') { c.strokeStyle = 'rgba(233,228,212,' + (a * .7).toFixed(2) + ')'; c.lineWidth = 1.6; c.beginPath(); c.arc(p.x, p.y, p.r + (1 - a) * 70, 0, 6.29); c.stroke(); } }
+  // lighthouse beam (sweeps slowly: the reveal mechanic)
+  const lh = [1235, 175], ba = 2.6 + Math.sin(t * .35) * .5;
+  const g = c.createRadialGradient(lh[0], lh[1], 10, lh[0], lh[1], 520); g.addColorStop(0, 'rgba(255,240,200,.28)'); g.addColorStop(1, 'rgba(255,240,200,0)');
+  c.fillStyle = g; c.beginPath(); c.moveTo(lh[0], lh[1]); c.arc(lh[0], lh[1], 520, ba - .22, ba + .22); c.closePath(); c.fill();
+  // units
+  drawLevi(c, levi, t, false);
+  for (const u of units) { if (u.kind === 'levi') continue; c.save(); c.translate(u.x, u.y); c.rotate(u.a); drawUnit(c, u, t, false); c.restore(); }
+  // lighthouse tower + palms + people on the islands
+  c.beginPath(); c.arc(lh[0], lh[1], 11, 0, 6.29); fillStroke(c, C.bone, 2); c.beginPath(); c.arc(lh[0], lh[1], 5, 0, 6.29); c.fillStyle = '#ffd27a'; c.fill();
+  for (let i = 0; i < 7; i++) palm(c, 255 + (i * 37) % 110, 262 + (i * 23) % 50, i, t);
+  for (let i = 0; i < 8; i++) { const x = 1270 + Math.sin(t * .3 + i * 2) * 26 + (i % 4) * 9, y = 230 + Math.cos(t * .25 + i) * 12; c.fillStyle = C.bone; c.fillRect(x, y, 2, 2); }
+  // jets (shadow drops further as they climb)
+  for (const j of jets) { c.save(); c.translate(j.x + j.z * .5 + 4, j.y + j.z * .7 + 5); c.rotate(j.a); c.globalAlpha = .4; c.filter = 'none'; c.scale(1.3, 1.3);
+    poly(c, [12, 0, -12, -10, -12, 10]); c.fillStyle = '#000'; c.fill(); c.restore();
+    c.save(); c.translate(j.x, j.y); c.rotate(j.a); drawJet(c, false, true, 1.3 + j.z / 160); c.restore(); }
+  // projectiles: bright head, thinning tail
+  for (const s of shots) {
+    const sy = s.y - s.z * .8, vx = s.vx, vy = s.vy - (s.g ? s.vz * .8 : 0), v = Math.hypot(vx, vy) || 1, ux = vx / v, uy = vy / v;
+    if (s.g) { c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.arc(s.x, s.y, 2, 0, 6.29); c.fill(); }
+    const tl = s.tail, tx = s.x - ux * tl, ty = sy - uy * tl, nx = -uy * s.w, ny = ux * s.w;
+    const gr = c.createLinearGradient(tx, ty, s.x, sy);
+    if (s.kind === 'rocket') { gr.addColorStop(0, 'rgba(238,106,42,0)'); gr.addColorStop(1, 'rgba(255,200,120,.95)'); }
+    else { gr.addColorStop(0, 'rgba(255,233,176,0)'); gr.addColorStop(1, 'rgba(255,233,176,.95)'); }
+    c.fillStyle = gr; c.beginPath(); c.moveTo(tx, ty); c.lineTo(s.x + nx, sy + ny); c.lineTo(s.x - nx, sy - ny); c.closePath(); c.fill();
+    c.fillStyle = '#fffbea'; c.beginPath(); c.arc(s.x, sy, s.w * .9, 0, 6.29); c.fill();
+    if (s.kind === 'rocket') { c.fillStyle = C.ink; c.save(); c.translate(s.x, sy); c.rotate(Math.atan2(uy, ux)); c.fillRect(-7, -1.4, 7, 2.8); c.restore(); }
+  }
+  // airborne particles
+  for (const p of parts) { const a = p.life / p.max;
+    if (p.k === 'smoke') { c.fillStyle = 'rgba(' + p.col + ',' + (a * .45).toFixed(3) + ')'; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.29); c.fill(); }
+    else if (p.k === 'spark') { c.strokeStyle = 'rgba(255,210,122,' + a.toFixed(2) + ')'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * .03, p.y - p.vy * .03); c.stroke(); }
+    else if (p.k === 'debris') { c.save(); c.translate(p.x, p.y - p.z * .8); c.rotate(p.r + p.spin * (p.max - p.life)); c.fillStyle = C.ink; c.fillRect(-2, -1, 4, 2); c.restore(); }
+    else if (p.k === 'drop') { c.fillStyle = 'rgba(240,236,224,' + Math.min(1, a * 1.5).toFixed(2) + ')'; c.beginPath(); c.arc(p.x, p.y - p.z * .8, 1.6, 0, 6.29); c.fill(); }
+    else if (p.k === 'flash') { c.save(); c.translate(p.x, p.y); c.rotate(p.a); c.fillStyle = 'rgba(255,240,200,' + a.toFixed(2) + ')'; poly(c, [14 * p.s, 0, 0, -3 * p.s, -2, 0, 0, 3 * p.s]); c.fill(); c.restore(); }
+    else if (p.k === 'hitflash') { c.fillStyle = 'rgba(255,250,230,' + a.toFixed(2) + ')'; c.beginPath(); c.arc(p.x, p.y, 4 * p.s, 0, 6.29); c.fill(); c.fillStyle = 'rgba(238,106,42,' + (a * .5).toFixed(2) + ')'; c.beginPath(); c.arc(p.x, p.y, 11 * p.s, 0, 6.29); c.fill(); }
+    else if (p.k === 'fireball') { c.fillStyle = 'rgba(255,170,80,' + a.toFixed(2) + ')'; c.beginPath(); c.arc(p.x, p.y, 18 * (1.4 - a), 0, 6.29); c.fill(); }
+  }
+  // fire on the halyard
+  const fp = local(halyard, -12, 3); for (let k = 0; k < 3; k++) { c.fillStyle = k ? 'rgba(238,106,42,.8)' : 'rgba(255,240,190,.9)'; c.beginPath(); c.arc(fp[0] + Math.sin(t * 13 + k) * 2, fp[1] + Math.cos(t * 11 + k) * 2, 5 - k * 1.4 + Math.sin(t * 20 + k), 0, 6.29); c.fill(); }
+  // conjured fog around the ironclad
+  for (let i = 0; i < 9; i++) { const x = 1150 + Math.sin(t * .1 + i * 1.9) * 60 + i * 9, y = 420 + i * 22 + Math.cos(t * .12 + i) * 18;
+    const fg = c.createRadialGradient(x, y, 0, x, y, 70); fg.addColorStop(0, 'rgba(207,200,180,.18)'); fg.addColorStop(1, 'rgba(207,200,180,0)'); c.fillStyle = fg; c.fillRect(x - 70, y - 70, 140, 140); }
+  // selection brackets
+  if (S.sel) { const u = S.sel, r = u.kind === 'levi' ? 70 : u.L * .5 + 10, x = u.kind === 'levi' ? spine(u, t)[3][0] : u.x, y = u.kind === 'levi' ? spine(u, t)[3][1] : u.y;
+    c.strokeStyle = '#c89a3a'; c.lineWidth = 2; c.beginPath();
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { c.moveTo(x + sx * r, y + sy * r * .6 - sy * 12); c.lineTo(x + sx * r, y + sy * r * .6); c.lineTo(x + sx * r - sx * 16, y + sy * r * .6); }
+    c.stroke(); }
+  // storm wall, rain, lightning
+  const sg = c.createLinearGradient(1250, 0, W, 0); sg.addColorStop(0, 'rgba(3,6,8,0)'); sg.addColorStop(1, 'rgba(3,6,8,.55)'); c.fillStyle = sg; c.fillRect(1250, 0, 350, H);
+  if (P.rain > 0) { c.strokeStyle = 'rgba(224,218,200,' + (.22 * P.rain).toFixed(3) + ')'; c.lineWidth = 1; c.beginPath();
+    const n = Math.floor(rain.length * P.rain); for (let i = 0; i < n; i++) { const r = rain[i]; const x = (r[0] - t * 120 * r[2]) % W, y = (r[1] + t * 700 * r[2]) % H; const xx = x < 0 ? x + W : x; c.moveTo(xx, y); c.lineTo(xx - 5, y + 15); }
+    c.stroke(); }
+  if (S.flash > 0) { c.fillStyle = 'rgba(230,236,240,' + (S.flash * .35).toFixed(3) + ')'; c.fillRect(0, 0, W, H);
+    if (S.bolt && S.flash > .3) { c.strokeStyle = 'rgba(255,250,230,.9)'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(S.bolt[0][0], S.bolt[0][1]); for (const p of S.bolt) c.lineTo(p[0], p[1]); c.stroke(); } }
+  // vignette
+  const vg = c.createRadialGradient(W / 2, H / 2, H * .45, W / 2, H / 2, H * .95); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.6)'); c.fillStyle = vg; c.fillRect(0, 0, W, H);
+}
+function palm(c, x, y, i, t) {
+  const sway = Math.sin(t * 2.2 + i) * .18 + .35;
+  for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283 + i + (Math.cos(k / 6 * 6.283 + i) > 0 ? sway * .3 : 0), L = 14 + (k % 2) * 3;
+    const tx = x + Math.cos(a) * L + sway * 8, ty = y + Math.sin(a) * L + sway * 3, mx = x + Math.cos(a + .3) * L * .55, my = y + Math.sin(a + .3) * L * .55;
+    c.strokeStyle = C.ink; c.lineWidth = 4.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(mx, my, tx, ty); c.stroke();
+    c.strokeStyle = '#3f5a46'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(mx, my, tx, ty); c.stroke(); }
+  c.fillStyle = '#5a4128'; c.beginPath(); c.arc(x, y, 2.4, 0, 6.29); c.fill();
+}
+// portrait + minimap
+function drawPortrait() {
+  const u = S.sel || halyard, c = pctx, w = pc.width, h = pc.height;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#0e1a1a'; c.fillRect(0, 0, w, h);
+  c.drawImage(sea, Math.max(0, Math.min(W - 320, u.x - 160)), Math.max(0, Math.min(H - 200, u.y - 100)), 320, 200, 0, 0, w, h); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, 0, w, h);
+  c.save(); c.translate(w / 2, h / 2);
+  if (u.kind === 'levi') { const sc = .62; c.scale(sc, sc); const sp = spine(u, S.t); c.translate(-sp[6][0], -sp[6][1]); drawLevi(c, u, S.t, true); }
+  else { const sc = Math.min(2.6, (w * .82) / (u.L || 30)); c.scale(sc, sc); c.rotate(-.12); drawUnit(c, u, S.t, true); }
+  c.restore();
+}
+function drawMini() {
+  const c = mctx, w = mc.width, h = mc.height; c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(sea, 0, 0, w, h);
+  const sx = w / W, sy = h / H;
+  for (const u of units) { const col = u.side === 'coal' ? '#e8b64a' : u.side === 'deep' ? '#7ef0c0' : '#4fc6c0'; c.fillStyle = col;
+    const s = u.kind === 'carrier' ? 6 : u.kind === 'skiff' ? 2.5 : 4.5; c.fillRect(u.x * sx - s / 2, u.y * sy - s / 2, s, s); }
+  for (const j of jets) { c.fillStyle = '#e8b64a'; c.fillRect(j.x * sx - 1, j.y * sy - 1, 2, 2); }
+  c.strokeStyle = 'rgba(224,214,189,.7)'; c.lineWidth = 1.5; c.strokeRect(1, 1, w - 2, h - 2);
+}
+function updateCard() {
+  const u = S.sel || halyard;
+  document.getElementById('pn').textContent = u.name; document.getElementById('pk').textContent = u.cls;
+  document.getElementById('ph').style.width = Math.round((u.hp || 1) * 100) + '%';
+  const ch = document.getElementById('pchips'); ch.innerHTML = ''; for (const s of (u.chips || [])) { const e = document.createElement('span'); e.textContent = s; ch.appendChild(e); }
+}
+
+// ---------------------------------------------------------------- input, dials, loop
+function resize() { const r = cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); }
+new ResizeObserver(resize).observe(cv);
+cv.addEventListener('pointerdown', e => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+  let best = null, bd = 1e9; for (const u of units) { let ux = u.x, uy = u.y; if (u.kind === 'levi') { const p = spine(u, S.t)[3]; ux = p[0]; uy = p[1]; }
+    const d = Math.hypot(ux - x, uy - y); if (d < Math.max(40, (u.L || 30) * .55) && d < bd) { bd = d; best = u; } }
+  if (best) { S.sel = best; updateCard(); } cv.focus(); });
+function togglePause() { S.paused = !S.paused; document.getElementById('bPause').textContent = S.paused ? 'Resume' : 'Pause'; }
+cv.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); togglePause(); } });
+document.getElementById('bPause').addEventListener('click', togglePause);
+const dials = [['dRain', 'oRain', 'rain'], ['dChop', 'oChop', 'chop'], ['dSpread', 'oSpread', 'spread'], ['dSpeed', 'oSpeed', 'speed']];
+function syncDials() { for (const [i, o, k] of dials) { document.getElementById(i).value = P[k]; document.getElementById(o).textContent = P[k]; } }
+for (const [i, o, k] of dials) document.getElementById(i).addEventListener('input', e => { P[k] = parseFloat(e.target.value); document.getElementById(o).textContent = P[k]; });
+document.getElementById('bReset').addEventListener('click', () => { Object.assign(P, DEF); syncDials(); });
+document.getElementById('bCopy').addEventListener('click', () => { try { navigator.clipboard.writeText(JSON.stringify(P)).catch(() => {}); } catch (e) {} });
+
+let last = null, acc = 0, clockT = 401;
+function frame(now) {
+  if (last === null) last = now; let dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (!S.paused) { acc += dt * P.speed; let n = 0; while (acc >= DT && n < 12) { step(DT); acc -= DT; n++; } if (n === 12) acc = 0;
+    clockT += dt * P.speed; const m = Math.floor(clockT / 60), s = Math.floor(clockT % 60); document.getElementById('clk').textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0'); }
+  draw(); drawPortrait(); drawMini();
+  requestAnimationFrame(frame);
+}
+buildSea(); resize(); updateCard(); syncDials();
+for (let i = 0; i < 240; i++) step(DT); // warm up so the first frame is mid-battle
+requestAnimationFrame(frame);
+window.__T = {S: () => S, step, units: () => units, shots: () => shots, parts: () => parts, jets: () => jets};
+})();
+</script>
+</body>
+</html>

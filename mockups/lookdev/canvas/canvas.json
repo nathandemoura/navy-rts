@@ -1,0 +1,8 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-12-07T18:00:00Z"},"title":"Naval RTS look and feel","launch":{"view":"canvas"},"pages":[],
+"boards":{
+"Main.dc.html":{"x":0,"y":0,"w":1600,"h":1000,"title":"A · Miniature war table (golden hour atoll)"},
+"Ink.dc.html":{"x":1680,"y":0,"w":1600,"h":1000,"title":"B · Ink and iron (storm-dark atoll)"},
+"Cic.dc.html":{"x":0,"y":1120,"w":1600,"h":1000,"title":"C · Combat plot table (arctic night)"},
+"Gouache.dc.html":{"x":1680,"y":1120,"w":1600,"h":1000,"title":"D · Gouache field chart (arctic golden hour)"}},
+"order":["Main.dc.html","Ink.dc.html","Cic.dc.html","Gouache.dc.html"],
+"notes":{"t1":{"x":0,"y":-300,"text":"One battle, four looks","kind":"title1","maxW":3280}},"designSystems":[]}
