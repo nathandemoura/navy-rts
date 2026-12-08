@@ -18,7 +18,7 @@ Order of work: skirmish vs AI → campaign → enough content to release. Origin
 - One resource, from capturing and holding nodes (DoW style).
 - Full base building, but factions differ in how much they build.
 - Army-wide tech tiers. Per-unit tiers only for the biggest units (carriers etc.).
-- **Connected territory** (proposed, well received): a node only pays and works as a reinforce point if it's chained back to your HQ.
+- **Every node you hold pays you**, connected or not. No connected-territory rule. Cutting someone off works through reinforcements instead (see Combat).
 
 ## Combat (decided unless marked)
 - **No ground units.** Strike-craft squads (3–6 boats) are the "infantry". Garrisoning means mooring in a harbour or at a platform (proposed).
@@ -28,23 +28,38 @@ Order of work: skirmish vs AI → campaign → enough content to release. Origin
 - **Depth levels:** shallows (small craft only), mid depth (surface fleets), deep trenches (subs, monsters).
 - **Facing and armour.** Fog of war; line of sight matters only for actually shooting.
 - **Vision is sight-based:** you see only what your units, buildings and lighthouses see now. Lose sight of an area (say, after being pushed back) and it goes back under fog.
-- **Reinforcements and retreat are physical:** reinforcements sail out from a base or carrier, and retreat runs to the nearest connected port.
+- **Reinforcements and retreat are physical:** reinforcements sail out from a base or carrier (never from a captured node), and retreat runs to the nearest friendly port.
 - **Supply tenders** for capital ships run automatically; the player can paint their route (long = slower but safer).
-- **Air:** sorties launched from carriers or airfields that return on their own, plus one commandable air class (maybe a faction's special).
+- **Air:** sorties launched from carriers or airfields that return on their own, plus one commandable air class, which belongs to the **drones** (fourth faction).
 - **Subs** stay: interdiction role, needing deep water, countered by sonar buoys and depth charges. Contacts show as fuzzy blips first (proposed).
 - Unit abilities auto-cast; a few army-wide abilities.
 - Buildings can be destroyed; terrain can't.
 - Not now: sync kills, weapon upgrades, veterancy, heroes, persistent squads.
 
-## Factions (decided: three, each still to be fleshed out)
+## Factions (decided: three now, drones fourth later; each still to be fleshed out)
 Factions **lean toward strategies, never hard-counter each other** (turtle, rush, econ, build-up, mega units, swarm, keep units alive, let units die, back-capping, expansion). Leave room for niche units unique to each faction.
-- **Coalition Navy:** grounded Cold War-flavoured navy. Carriers, destroyers, subs, gunboats. Full base building. Leans (decided for now): turtle, mega units, keeping units alive.
+- **Coalition Navy:** grounded Cold War-flavoured navy, and the most Space Marine of the factions: fewer, tougher ships. Full base building. Leans (decided for now): turtle, mega units, keeping units alive. **Hook (decided):** the carrier is their mobile base. Once they build it, reinforcements can sail out from it. Base units (accepted for now): patrol boats, hydrofoils, trimaran frigate, destroyer, monitor (artillery), attack sub, strike jets, repair tender, battleship, carrier (super).
+  - **Silhouette rule:** each warship class gets its own shape at true scale (trimaran arrowhead, thin destroyer, squat monitor, broad battleship), plus a colour shift: escorts lighter grey, capital ships dark armoured iron. Sizes run frigate < destroyer < battleship.
+- **The Deep** base units (accepted for now): snapper shoal, lampreys, echo whale, carapace, bile siphon, ink squid, gliding rays, reef mother, leviathan, the Maw (super).
 - **The Deep:** monsters from below. Grows reef-nests rather than building. Submerged, rams and grabs. Leans (decided for now): swarm, letting units die, expansion by growth.
 - **Tidecallers:** the **moon-engine cult**. A moon engine in their floating city controls the local tide. "They decide where the roads are." Leans (decided for now): map control, mobility, back-capping. Tide uses (decided):
   - **Change depth:** their big ships cross water that's normally shallow; spring tide opens routes, ebb turns straits into sandbars (making and breaking chokepoints).
   - **Beach ships:** ebb strands enemy ships on the shallows.
   - **Current push:** a small shove on ships in an area, not a big one.
-- A shared unit-class skeleton across factions (line squad, raider, escort/anti-sub, heavy line, artillery, stealth, air, support, capital, super) is **proposed**, not agreed.
+  - **Faction gimmick:** most Tidecaller ships can move through shallows, carried by the moon engines.
+  - **Base units** (decided 2026-12-08, first pass):
+    - Line squad: **Tide skiffs.** Shallow boats that capture points quickly.
+    - Raider: **Ebb runners.** Fast, hide in the shallows, back-cap.
+    - Escort/anti-sub: **Bell tenders, the "beachers".** They make the water near them shallow, so subs and big ships can't cross. Anti-sub by denial, not by hunting.
+    - Heavy line: **Spring galleon.** The sail ironclad from the art spike.
+    - Artillery: **Catapult barges** (replaced mortar barges, 2026-12-08). Brass throwing arms hurl tide-charged shells over islands, and hit harder against beached ships.
+    - Stealth: **Fog weavers.** Hide in fog banks, or lay a small one.
+    - Air: **Spotter kites.** Flown from ships, they see far.
+    - Support: **Moon-priest barge.** Raises the water under friendly ships, and gives the small current push.
+    - Capital: **Tide temple.** A floating shrine that sets the tide over an area (ebb or spring).
+    - Super: **Moon ark** (proposed name). A twin-hulled ship carrying the great moon engine. Its ability, **the Great Ebb**, drains a whole strait for a while, beaching anything in it.
+- **Drone network** (decided as the fourth faction, comes after the first three): cheap drone swarms that only work inside relay range, so cutting a relay makes them go dumb. Owns the one commandable air class. Look accepted for now (2026-12-08); how they play still needs a workshop. Draft: leans rush, econ, cheap units you can lose; matte carbon hulls, signal-blue lights, no crew, hairline wakes. Base units: skimmer swarm, lancet boats, sonar picket, warden, arsenal barge, ghost UUV, **Hornet swarm** (commandable quadcopters), relay tender, mothership, the Lattice (super).
+- **Unit-class skeleton** (decided for now), shared by all factions: line squad, raider, escort/anti-sub, heavy line, artillery, stealth, air, support, capital, super. Fill these base units first; faction-unique niche units come after.
 
 ## Setting (seed only)
 A huge asteroid, an ice shell with an ocean inside, smashed into Earth and made much more of the planet ocean. No story or names yet: build them from this.
@@ -60,7 +75,7 @@ A huge asteroid, an ice shell with an ocean inside, smashed into Earth and made 
 - Units drawn in code: clean lines with depth, recognisable specific ships, greebles. **Built** in the art spike.
 - Fire: shots only (never drawn cones), natural spread, tapered thinning tails, sparks and debris on hits, splashes on misses, **rings only for heavy weapons**. Heavy feel from flair and sound, not screen shake.
 - Tiny life: crew dots, swaying trees. The user loves the crew walking on the ships.
-- Wakes: each faction should get its own wake pattern (decided, not built).
+- Wakes: each faction gets its own wake pattern (decided). **Built** in the recognition chart: Coalition clean V and prop wash, Tidecallers curling eddies (some moon-lit), The Deep no V, only bubbles.
 - Rain: sometimes yes, sometimes no (decided, not built). Still no full weather system.
 - UI: needs a minimap and a selected-unit portrait. Dark edges, not bone. Typewriter font for now. The rest of the layout is undecided.
 - Sound palette: radio static, a distant sonar ping, rain on steel, water lapping a hull, distant blasts, shanties in quiet moments, boots on ladders, hushed voices and barked orders.
@@ -72,3 +87,4 @@ Godot 4.6 when it's time to build. Deterministic lockstep simulation (for replay
 ## Prototypes
 - **Look-dev canvas** (2026-12-07): https://claude.ai/artifact/AnDAMk8nXyeA493dpwCr6A. Four looks on one battle; B (Ink and Iron) won.
 - **Ink and Iron art spike v1** (2026-12-07): https://claude.ai/artifact/4Rq26n2YbBRi92bSmJCACk. File `mockups/ink-iron-spike.html`, archived at `mockups/archive/ink-iron-spike-v1-working.html`. Question: can code-drawn ships look like specific vessels with weight and life? The user's answer: "way way better." Click units to select, Space to pause, dials below. v1.1 (2026-12-08) fixes the carrier's runway running off the deck.
+- **Recognition chart v1** (2026-12-08): https://claude.ai/artifact/CcihqEABx1o572K6YGyz86. File `mockups/recognition-chart.html`. Question: do the three factions' ten base units read as different ships at a glance? Thirty live cards with faction wakes; "True scale" button puts all units at one scale; Space or Pause to pause. The user: "I like them a lot." v2 (same day) gives the Coalition warships distinct silhouettes; v3 tones down the trimaran and slims the monitor; v4 tucks the outriggers in and makes the frigate smaller than the destroyer; v5 swaps the Tidecaller mortar barges for catapult barges and fixes the fog weavers' missing boats; v6 adds the Drone Network plate. v1 to v5 archived in `mockups/archive/`.

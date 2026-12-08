@@ -94,3 +94,22 @@ A · Miniature war table (golden atoll), B · Ink and iron (storm-dark atoll), C
 - Neutral monsters: hold off. Add them later to spice up the early game if it needs it.
 - Setting seed: a huge asteroid, an ice shell with an ocean inside, smashed into Earth and made much more of it ocean. No story yet; build names and story from this.
 - Git: the user asked for a repo at github.com/nathandemoura/navy-rts.
+
+### Round 6 (2026-12-08): skeleton, drones, subs
+- Unit-class skeleton accepted "for now". Build the shared base units before the faction-unique ones.
+- Drones become the **fourth faction** (moved out of IDEAS).
+- Subs: the user can't judge them without an example. Leave the question until a subs toy exists.
+- Commandable air: should go to whichever faction is thinnest on identity, or else wait for the fourth faction.
+- Connected territory: the user asked what "cut off" means. Claude explained it with an example; no answer yet.
+- Answers (same day): commandable air goes to the drones. Connected territory is **rejected**: every node you hold pays you; cutting someone off works because reinforcements must sail out from a base.
+- Tidecaller base units: the user liked Claude's ten-slot draft. One change: bell tenders become "beachers" that make nearby water shallow, so subs and big ships can't cross. Likes the spring galleon, and likes that most Tidecaller ships move through shallows thanks to the moon engines.
+- Coalition: the user sees it as the most Space Marine faction (basic is fine for now). Hook: the carrier is their mobile base, but only once they build it.
+- The user asked for an art spike of every unit. Claude built the recognition chart (all 30 base units, faction wakes, true-scale toggle). The Coalition and Deep rosters in it are Claude's drafts; the Tidecaller super became the "moon ark", whose ability is the Great Ebb.
+- Recognition chart v1: "I like them a lot." But at true scale the destroyer, rocket destroyer, battleship and frigate looked alike (all long grey hulls). Agreed fix, built as v2: trimaran frigate, a monitor replaces the rocket destroyer, a broader dark battleship, and escorts lighter / capitals darker.
+- Recognition chart v2 → v3: the trimaran looked "a little dopy" (centre hull too pointy, outriggers too far out) and the monitor "derpy". The user liked the monitor's feel but wanted it thinner and longer: "I think you over corrected." v3 makes the trimaran's bow blunter with the outriggers tucked in, and the monitor long and slim, keeping its one big gun.
+- v3 → v4: "very nice". Outriggers pulled in further (partly under the deck is fine), and the frigate was bigger than the destroyer, "which is probably wrong". v4 draws the trimaran at 0.8 size so it's shorter than the destroyer. Size rule: frigate < destroyer < battleship.
+- The user wants to workshop more classes. Tidecaller mortar barges: from above, an upward mortar with sandbags "just looks like a flower". Options: tilted mortar, mortar battery, catapult barge. The user picked the **catapult** (v5): a brass arm that swings up over its pivot and hurls a glowing tide-charged shell.
+- Bug found while checking: the fog weavers' boats were never drawn (only the fog). Fixed in v5.
+- Catapult barges: "they look good and this is fun". A white dot hovered over them (the crescent emblem read as a floating ball); removed in v6.
+- The user asked for a mock-up of the drone faction with its commandable air unit. Claude drafted the Drone Network roster (v6): skimmer swarm, lancet boats, sonar picket, warden, arsenal barge, ghost UUV, Hornet swarm (commandable air), relay tender, mothership, the Lattice. Matte carbon hulls, signal-blue lights, no crew, hairline wakes. Leans proposed: rush, econ, cheap units you can lose.
+- Drone Network draft: "they look good for now". How the drones actually work (relays, going dumb, the commandable swarm) still needs its own workshop.

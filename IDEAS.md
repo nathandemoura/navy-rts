@@ -2,7 +2,6 @@
 
 Good ideas that aren't in the plan. Don't build from here unless the user asks; only things the current step needs move into `ROADMAP.md`.
 
-- **Drone network** (2026-12-07): cheap drone swarms that only work inside relay range, so cutting a relay makes them go dumb. Could be a fourth faction or part of the Coalition. Shelved by the user, "on deck".
 - **Boarding:** locks two ships together like DoW melee; a ship can be captured. The user wasn't keen.
 - **Ground units / marines:** the user doesn't want two combat systems for now.
 - **Capital-ship ammo:** battleships and carriers rearm at a port or tender. Tenders with painted routes are decided; ammo on top of that is not.
